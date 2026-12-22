@@ -1,0 +1,27 @@
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Local runtime SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Reports & presentations (stored separately in shadow-guard-documents)
+*.docx
+*.pptx
+
+# Tooling runtime hooks
+.github/modernize/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.env
+
+# Generated test TLS keys & certificates (regenerated via certs/generate_certs.py)
+certs/*.key
+certs/*.pem

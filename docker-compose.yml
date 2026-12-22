@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+  mock-ai-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.mock_ai
+    container_name: shadowguard-mock-ai
+    volumes:
+      - ./data:/app/data
+      - ./certs:/app/certs
+    networks:
+      shadowguard_net:
+        aliases:
+          - approved.ai.test
+          - shadow.ai.test
+    ports:
+      - "8000:8000"
+
+  shadowguard-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    container_name: shadowguard-proxy
+    depends_on:
+      - mock-ai-server
+    environment:
+      - SHADOWGUARD_KC=ShadowGuard-Canary-Master-Secret-Key-2026-Kc
+      - SHADOWGUARD_KFPE=ShadowGuard-FPE-Master-Secret-Key-2026-Kfpe
+      - SHADOWGUARD_KLOG=ShadowGuard-Audit-Chain-Secret-Key-2026-Klog
+    volumes:
+      - ./data:/app/data
+      - ./certs:/app/certs
+    networks:
+      - shadowguard_net
+    ports:
+      - "8080:8080"
+
+  client-tester:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: shadowguard-client
+    depends_on:
+      - shadowguard-proxy
+      - mock-ai-server
+    environment:
+      - HTTP_PROXY=http://shadowguard-proxy:8080
+      - HTTPS_PROXY=http://shadowguard-proxy:8080
+    volumes:
+      - ./data:/app/data
+      - ./certs:/app/certs
+      - ./results:/app/results
+    networks:
+      - shadowguard_net
+
+networks:
+  shadowguard_net:
+    driver: bridge

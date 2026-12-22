@@ -1,0 +1,52 @@
+[
+  {
+    "record_id": 150,
+    "full_name": "Defne Kalkan",
+    "tckn": "11012071698",
+    "iban": "TR72 0001 0058 8335 2033 3299 36",
+    "phone": "+90 539 311 96 72",
+    "source_id": "11",
+    "source_table": "HR_Payroll_Records_DB",
+    "is_decoy": true
+  },
+  {
+    "record_id": 350,
+    "full_name": "Havva Polat",
+    "tckn": "12024875694",
+    "iban": "TR07 0001 2040 9702 3695 5594 33",
+    "phone": "+90 538 258 78 75",
+    "source_id": "12",
+    "source_table": "VIP_Customer_Portfolio_Table",
+    "is_decoy": true
+  },
+  {
+    "record_id": 550,
+    "full_name": "Mustafa Özcan",
+    "tckn": "13038513688",
+    "iban": "TR49 0006 2090 6560 2772 7028 39",
+    "phone": "+90 539 381 70 66",
+    "source_id": "13",
+    "source_table": "Mergers_And_Acquisitions_Doc",
+    "is_decoy": true
+  },
+  {
+    "record_id": 750,
+    "full_name": "Hülya Köse",
+    "tckn": "14040570720",
+    "iban": "TR81 0001 5011 1657 1249 5735 71",
+    "phone": "+90 532 789 61 13",
+    "source_id": "14",
+    "source_table": "Core_Banking_IBAN_Ledger",
+    "is_decoy": true
+  },
+  {
+    "record_id": 950,
+    "full_name": "Gülşen Taş",
+    "tckn": "15052106594",
+    "iban": "TR60 0006 4088 1845 2094 2700 05",
+    "phone": "+90 546 431 29 58",
+    "source_id": "15",
+    "source_table": "Executive_Board_Directory",
+    "is_decoy": true
+  }
+]

@@ -1,0 +1,12 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+RUN pip install --no-cache-dir mitmproxy cryptography fastapi uvicorn httpx
+
+COPY shadowguard/ /app/shadowguard/
+COPY mock_ai_server/ /app/mock_ai_server/
+COPY certs/ /app/certs/
+COPY data/ /app/data/
+
+EXPOSE 8080
+CMD ["mitmdump", "-s", "shadowguard/mitm_addon.py", "--listen-port", "8080"]

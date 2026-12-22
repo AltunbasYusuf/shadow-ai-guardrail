@@ -1,0 +1,8 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+RUN pip install --no-cache-dir fastapi uvicorn httpx cryptography matplotlib pandas numpy python-docx tabulate
+
+COPY . /app/
+
+CMD ["python", "tests/run_all_tests.py"]

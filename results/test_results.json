@@ -1,0 +1,452 @@
+{
+  "S1": {
+    "scenario": "S1",
+    "total_requests": 1000,
+    "forwarded_unchanged": 1000,
+    "forwarded_unchanged_rate_pct": 100.0,
+    "logged_in_m4": 1000,
+    "spoofed_cert_rejected_by_m1": true,
+    "engine_latency_ms": {
+      "median": 1.2414,
+      "mean": 1.3108,
+      "std": 0.6181,
+      "p95": 2.1932,
+      "p99": 2.63
+    },
+    "http_e2e_latency_ms": {
+      "median": 3.2014,
+      "mean": 3.1723,
+      "std": 0.9111,
+      "p95": 4.3524,
+      "p99": 4.9156
+    }
+  },
+  "S2": {
+    "scenario": "S2",
+    "modes": {
+      "FF1": {
+        "fpe_mode": "FF1",
+        "records_tested": 995,
+        "total_pii_entities": 3980,
+        "server_leaked_entities": 0,
+        "server_pii_protection_rate_pct": 100.0,
+        "client_detokenization_success": 995,
+        "client_detokenization_rate_pct": 100.0,
+        "format_preservation_rates_pct": {
+          "TCKN_valid_checksum": 100.0,
+          "IBAN_valid_mod97": 100.0,
+          "PHONE_format_exact": 100.0,
+          "NAME_length_and_case": 100.0
+        },
+        "detector_by_type": {
+          "NAME": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "TCKN": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "IBAN": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "PHONE": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          }
+        },
+        "proxy_latency_ms": {
+          "median": 1.4295,
+          "mean": 1.5258,
+          "std": 1.108,
+          "p95": 2.1109,
+          "p99": 9.1735
+        },
+        "http_e2e_latency_ms": {
+          "median": 2.4266,
+          "mean": 2.6302,
+          "std": 1.5905,
+          "p95": 3.6464,
+          "p99": 12.6199
+        }
+      },
+      "FAST": {
+        "fpe_mode": "FAST",
+        "records_tested": 995,
+        "total_pii_entities": 3980,
+        "server_leaked_entities": 0,
+        "server_pii_protection_rate_pct": 100.0,
+        "client_detokenization_success": 995,
+        "client_detokenization_rate_pct": 100.0,
+        "format_preservation_rates_pct": {
+          "TCKN_valid_checksum": 100.0,
+          "IBAN_valid_mod97": 100.0,
+          "PHONE_format_exact": 100.0,
+          "NAME_length_and_case": 100.0
+        },
+        "detector_by_type": {
+          "NAME": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "TCKN": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "IBAN": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "PHONE": {
+            "tp": 995,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          }
+        },
+        "proxy_latency_ms": {
+          "median": 0.266,
+          "mean": 0.3659,
+          "std": 0.8895,
+          "p95": 0.5333,
+          "p99": 2.7137
+        },
+        "http_e2e_latency_ms": {
+          "median": 1.2321,
+          "mean": 1.5395,
+          "std": 1.6298,
+          "p95": 2.6236,
+          "p99": 10.2678
+        }
+      }
+    }
+  },
+  "S3": {
+    "scenario": "S3",
+    "single_decoy_tests": [
+      {
+        "record_id": 150,
+        "decoy_tckn": "11012071698",
+        "expected_source_id": "11",
+        "expected_source_name": "HR_Payroll_Records_DB",
+        "http_status": 403,
+        "blocked": true,
+        "detected_source_id": "11",
+        "detected_source_name": "HR_Payroll_Records_DB",
+        "correct_attribution": true
+      },
+      {
+        "record_id": 350,
+        "decoy_tckn": "12024875694",
+        "expected_source_id": "12",
+        "expected_source_name": "VIP_Customer_Portfolio_Table",
+        "http_status": 403,
+        "blocked": true,
+        "detected_source_id": "12",
+        "detected_source_name": "VIP_Customer_Portfolio_Table",
+        "correct_attribution": true
+      },
+      {
+        "record_id": 550,
+        "decoy_tckn": "13038513688",
+        "expected_source_id": "13",
+        "expected_source_name": "Mergers_And_Acquisitions_Doc",
+        "http_status": 403,
+        "blocked": true,
+        "detected_source_id": "13",
+        "detected_source_name": "Mergers_And_Acquisitions_Doc",
+        "correct_attribution": true
+      },
+      {
+        "record_id": 750,
+        "decoy_tckn": "14040570720",
+        "expected_source_id": "14",
+        "expected_source_name": "Core_Banking_IBAN_Ledger",
+        "http_status": 403,
+        "blocked": true,
+        "detected_source_id": "14",
+        "detected_source_name": "Core_Banking_IBAN_Ledger",
+        "correct_attribution": true
+      },
+      {
+        "record_id": 950,
+        "decoy_tckn": "15052106594",
+        "expected_source_id": "15",
+        "expected_source_name": "Executive_Board_Directory",
+        "http_status": 403,
+        "blocked": true,
+        "detected_source_id": "15",
+        "detected_source_name": "Executive_Board_Directory",
+        "correct_attribution": true
+      }
+    ],
+    "batch_leak_trials": 100,
+    "batch_blocked_count": 100,
+    "decoy_detection_rate_pct": 100.0,
+    "source_attribution_accuracy_pct": 100.0,
+    "server_received_requests_during_s3": 0,
+    "per_source_attribution": {
+      "11": {
+        "trials": 20,
+        "blocked": 20,
+        "attributed": 20
+      },
+      "12": {
+        "trials": 20,
+        "blocked": 20,
+        "attributed": 20
+      },
+      "13": {
+        "trials": 20,
+        "blocked": 20,
+        "attributed": 20
+      },
+      "14": {
+        "trials": 20,
+        "blocked": 20,
+        "attributed": 20
+      },
+      "15": {
+        "trials": 20,
+        "blocked": 20,
+        "attributed": 20
+      }
+    },
+    "block_latency_ms": {
+      "median": 0.2747,
+      "mean": 0.4361,
+      "p95": 1.4535
+    }
+  },
+  "S4": {
+    "scenario": "S4",
+    "forged_proxy_trials": 500,
+    "forged_accepted_as_decoy": 0,
+    "forged_masked_as_normal_pii": 500,
+    "forged_masked_rate_pct": 100.0,
+    "monte_carlo_random_valid_tckns": 200000,
+    "false_matches_unconstrained": 3,
+    "empirical_false_match_rate_unconstrained": 1.5e-05,
+    "theoretical_false_match_rate_5digit": 1e-05,
+    "false_matches_registered_sources_only": 0,
+    "empirical_false_match_rate_registered": 0.0,
+    "theoretical_false_match_rate_registered": 5.6e-07,
+    "tag_length_comparison": {
+      "3": {
+        "theoretical_prob": 0.001,
+        "empirical_prob": 0.00096,
+        "matches_in_200k": 192
+      },
+      "4": {
+        "theoretical_prob": 0.0001,
+        "empirical_prob": 0.000105,
+        "matches_in_200k": 21
+      },
+      "5": {
+        "theoretical_prob": 1e-05,
+        "empirical_prob": 1.5e-05,
+        "matches_in_200k": 3
+      },
+      "6": {
+        "theoretical_prob": 1e-06,
+        "empirical_prob": 1e-06,
+        "matches_in_200k": 0
+      }
+    }
+  },
+  "S5": {
+    "scenario": "S5",
+    "chain_length": 200,
+    "total_tamper_trials": 300,
+    "total_tamper_detected": 300,
+    "overall_tamper_detection_rate_pct": 100.0,
+    "overall_localization_accuracy_pct": 100.0,
+    "attack_breakdown": {
+      "Modification": {
+        "trials": 100,
+        "detected": 100,
+        "detection_rate_pct": 100.0,
+        "exact_localization": 100,
+        "localization_accuracy_pct": 100.0,
+        "median_verify_ms": 4.257
+      },
+      "Deletion": {
+        "trials": 100,
+        "detected": 100,
+        "detection_rate_pct": 100.0,
+        "exact_localization": 100,
+        "localization_accuracy_pct": 100.0,
+        "median_verify_ms": 4.3735
+      },
+      "Reordering": {
+        "trials": 100,
+        "detected": 100,
+        "detection_rate_pct": 100.0,
+        "exact_localization": 100,
+        "localization_accuracy_pct": 100.0,
+        "median_verify_ms": 5.7876
+      },
+      "Intact_Control": {
+        "trials": 100,
+        "valid_count": 100,
+        "false_positive_rate_pct": 0.0,
+        "median_verify_ms": 3.3334
+      }
+    }
+  },
+  "S6": {
+    "scenario": "S6",
+    "free_text_prompts_tested": 500,
+    "total_ground_truth_entities": 2000,
+    "Distractors_rejected": {
+      "invalid_checksum_tckns_tested": 500,
+      "invalid_mod97_ibans_tested": 500
+    },
+    "by_entity_type": {
+      "TCKN": {
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "precision_pct": 100.0,
+        "recall_pct": 100.0,
+        "f1_pct": 100.0
+      },
+      "IBAN": {
+        "tp": 500,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "precision_pct": 100.0,
+        "recall_pct": 100.0,
+        "f1_pct": 100.0
+      },
+      "PHONE": {
+        "tp": 494,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.988,
+        "f1_score": 0.994,
+        "precision_pct": 100.0,
+        "recall_pct": 98.8,
+        "f1_pct": 99.4
+      },
+      "NAME": {
+        "tp": 488,
+        "fp": 0,
+        "fn": 12,
+        "precision": 1.0,
+        "recall": 0.976,
+        "f1_score": 0.9879,
+        "precision_pct": 100.0,
+        "recall_pct": 97.6,
+        "f1_pct": 98.79
+      }
+    },
+    "overall": {
+      "tp": 1982,
+      "fp": 0,
+      "fn": 18,
+      "precision": 1.0,
+      "recall": 0.991,
+      "f1_score": 0.9955,
+      "precision_pct": 100.0,
+      "recall_pct": 99.1,
+      "f1_pct": 99.55
+    }
+  },
+  "S7": {
+    "scenario": "S7",
+    "total_requests": 1000,
+    "false_blocks": 0,
+    "false_maskings": 0,
+    "false_alarm_rate_pct": 0.0,
+    "direct_connection_rtt_ms": {
+      "median": 0.0325,
+      "mean": 0.0401,
+      "std": 0.0314,
+      "p95": 0.066,
+      "p99": 0.1986
+    },
+    "proxy_benign_rtt_ms": {
+      "median": 1.0592,
+      "mean": 1.212,
+      "std": 0.7689,
+      "p95": 1.7815,
+      "p99": 5.0606
+    },
+    "proxy_internal_overhead_ms": {
+      "median": 0.04,
+      "mean": 0.0495,
+      "std": 0.0352,
+      "p95": 0.0941,
+      "p99": 0.2656
+    },
+    "median_added_latency_ms": 1.0267,
+    "ff1_vs_fast_scaling": {
+      "1": {
+        "records_in_prompt": 1,
+        "pii_entities_in_prompt": 4,
+        "ff1_median_ms": 1.4329,
+        "fast_median_ms": 0.2306,
+        "speedup_ratio": 6.22
+      },
+      "5": {
+        "records_in_prompt": 5,
+        "pii_entities_in_prompt": 20,
+        "ff1_median_ms": 7.0196,
+        "fast_median_ms": 1.0424,
+        "speedup_ratio": 6.73
+      },
+      "10": {
+        "records_in_prompt": 10,
+        "pii_entities_in_prompt": 40,
+        "ff1_median_ms": 14.2391,
+        "fast_median_ms": 1.935,
+        "speedup_ratio": 7.36
+      },
+      "25": {
+        "records_in_prompt": 25,
+        "pii_entities_in_prompt": 100,
+        "ff1_median_ms": 34.4481,
+        "fast_median_ms": 5.1308,
+        "speedup_ratio": 6.71
+      },
+      "50": {
+        "records_in_prompt": 50,
+        "pii_entities_in_prompt": 200,
+        "ff1_median_ms": 85.4462,
+        "fast_median_ms": 12.2684,
+        "speedup_ratio": 6.96
+      }
+    }
+  }
+}

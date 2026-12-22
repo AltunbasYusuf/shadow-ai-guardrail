@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShadowGuard — Etkileşimli Akış Simülatörü (Çevrimdışı Sürüm)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #18233d;
+      --surface-3: #0d1426;
+      --border: #273759;
+      --border-soft: #1f2d4b;
+      --text: #eef2ff;
+      --muted: #98a8c7;
+      --blue: #38bdf8;
+      --indigo: #6366f1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --radius: 14px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top left, #152042 0%, var(--bg) 42%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: rgba(13, 20, 38, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .tabs {
+      display: flex; gap: 6px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 7px 14px; border-radius: 7px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.35);
+    }
+
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 22px 44px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: #fff; }
+    .card-sub { font-size: 12.5px; color: var(--muted); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .b-blue   { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+    .b-green  { background: rgba(34,197,94,0.15);  color: #86efac; border-color: rgba(34,197,94,0.4); }
+    .b-amber  { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+    .b-red    { background: rgba(239,68,68,0.16);  color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+    .b-purple { background: rgba(168,85,247,0.16); color: #d8b4fe; border-color: rgba(168,85,247,0.4); }
+    .b-muted  { background: rgba(148,163,184,0.12); color: var(--muted); border-color: rgba(148,163,184,0.28); }
+
+    .explainer {
+      background: linear-gradient(90deg, rgba(56,189,248,0.09), rgba(99,102,241,0.09));
+      border: 1px solid rgba(56,189,248,0.28);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px;
+    }
+    .explainer summary {
+      cursor: pointer; font-weight: 700; color: #bae6fd;
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    .explainer summary::-webkit-details-marker { display: none; }
+    .explainer p { margin-top: 8px; color: #dbeafe; font-size: 12.8px; }
+    .flow-inline {
+      display: inline-block; padding: 1px 7px; border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148,163,184,0.25);
+      font-weight: 600; color: #fff; font-size: 12px;
+    }
+
+    .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 980px) { .story-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .story-grid { grid-template-columns: 1fr; } }
+
+    .story-card {
+      text-align: left; background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 11px; padding: 11px 13px; cursor: pointer; color: var(--text);
+      transition: all 0.16s ease; display: flex; flex-direction: column; gap: 4px;
+    }
+    .story-card:hover { border-color: var(--blue); background: var(--surface-2); transform: translateY(-1px); }
+    .story-card.selected {
+      border-color: var(--blue); background: rgba(56, 189, 248, 0.12);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .story-card .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 700; }
+    .story-card .desc { font-size: 11.7px; color: var(--muted); line-height: 1.38; }
+
+    .composer-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .composer-grid { grid-template-columns: 1fr; } }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%; background: var(--surface-3); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 10px 12px;
+      font-size: 13.5px; font-family: inherit; outline: none; transition: border-color 0.15s;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--blue); }
+    textarea {
+      font-family: 'Consolas', 'Cascadia Code', 'Courier New', monospace;
+      font-size: 13px; min-height: 120px; resize: vertical; line-height: 1.55;
+    }
+
+    .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: #dbeafe;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .chip-btn:hover { border-color: var(--blue); color: #fff; }
+    .chip-btn.danger { color: #fca5a5; border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
+    .chip-btn.danger:hover { background: rgba(239,68,68,0.22); }
+
+    .settings-box {
+      background: var(--surface-3); border: 1px solid var(--border-soft);
+      border-radius: 11px; padding: 12px 14px; display: flex; flex-direction: column; gap: 11px;
+    }
+    .field-lbl {
+      font-size: 11.5px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; display: block;
+    }
+    .seg-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .seg-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; text-align: center;
+    }
+    .seg-btn:hover { color: #fff; border-color: var(--blue); }
+    .seg-btn.active-amber { background: rgba(245,158,11,0.18); border-color: var(--amber); color: #fde68a; }
+    .seg-btn.active-green { background: rgba(34,197,94,0.18); border-color: var(--green); color: #bbf7d0; }
+    .seg-btn.active-blue  { background: rgba(56,189,248,0.18); border-color: var(--blue); color: #e0f2fe; }
+
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;
+      padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface);
+    }
+    .check-row.active-warn { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.12); color: #fecaca; }
+    .check-row input { width: 15px; height: 15px; accent-color: var(--red); cursor: pointer; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 9px; padding: 9px 14px; font-size: 13px; font-weight: 700;
+      cursor: pointer; border: 1px solid transparent; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #4f46e5); color: #fff; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25); }
+    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-outline { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--blue); }
+    .btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239,68,68,0.28); color: #fff; }
+    .btn-success { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .btn-success:hover { background: rgba(34,197,94,0.28); color: #fff; }
+
+    .playback-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border-soft);
+    }
+    .playback-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .playback-controls select { width: auto; padding: 6px 10px; font-size: 12px; }
+    .playback-controls .btn { padding: 6px 11px; font-size: 12px; }
+
+    .stage-scroll { overflow-x: auto; padding: 6px 2px 10px; }
+    .pipeline-track { display: flex; align-items: stretch; gap: 0; min-width: 940px; }
+
+    .station {
+      flex: 1 1 0; min-width: 148px; background: var(--surface-3); border: 2px solid var(--border);
+      border-radius: 13px; padding: 12px 10px; cursor: pointer; position: relative;
+      transition: all 0.28s ease; display: flex; flex-direction: column; align-items: center;
+      text-align: center; gap: 6px; opacity: 0.58;
+    }
+    .station:hover { opacity: 0.92; border-color: #476094; }
+    .station.visited { opacity: 0.95; }
+    .station.current {
+      opacity: 1; transform: translateY(-3px); border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.18), 0 12px 24px rgba(0,0,0,0.35);
+    }
+    .station.st-intervened.current, .station.st-intervened.visited { border-color: var(--amber); }
+    .station.st-intervened.current { box-shadow: 0 0 0 3px rgba(245,158,11,0.22), 0 12px 24px rgba(0,0,0,0.35); }
+    .station.st-decrypt.current, .station.st-decrypt.visited { border-color: var(--purple); }
+    .station.st-decrypt.current { box-shadow: 0 0 0 3px rgba(168,85,247,0.22), 0 12px 24px rgba(0,0,0,0.35); }
+    .station.st-blocked.current, .station.st-blocked.visited { border-color: var(--red); background: rgba(239,68,68,0.08); }
+    .station.st-blocked.current { box-shadow: 0 0 0 3px rgba(239,68,68,0.25), 0 12px 24px rgba(0,0,0,0.35); }
+    .station.st-passed.current, .station.st-passed.visited { border-color: var(--green); }
+    .station.st-passed.current { box-shadow: 0 0 0 3px rgba(34,197,94,0.2), 0 12px 24px rgba(0,0,0,0.35); }
+    .station.st-skipped { opacity: 0.36; border-style: dashed; border-color: rgba(239,68,68,0.45); }
+
+    .station-icon {
+      width: 40px; height: 40px; border-radius: 11px; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .station-title { font-size: 12.2px; font-weight: 700; color: #fff; line-height: 1.25; }
+    .station-sub { font-size: 10.8px; color: var(--muted); }
+
+    .pulse-pill {
+      position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+      font-size: 10px; font-weight: 800; letter-spacing: 0.3px; padding: 2px 8px;
+      border-radius: 999px; white-space: nowrap; animation: pulseGlow 1.5s infinite;
+    }
+    .pulse-amber { background: #d97706; color: #fff; }
+    .pulse-purple { background: #9333ea; color: #fff; }
+    .pulse-red { background: #dc2626; color: #fff; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.28); }
+      50% { box-shadow: 0 0 0 5px rgba(255,255,255,0); }
+    }
+
+    .preview-chip {
+      margin-top: auto; width: 100%; background: #070c18; border: 1px solid #1e2c4a;
+      border-radius: 7px; padding: 5px 6px; font-family: 'Consolas', monospace;
+      font-size: 10.5px; color: #cbd5e1; word-break: break-all; line-height: 1.3;
+    }
+    .preview-chip.enc { color: #fcd34d; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); }
+    .preview-chip.dec { color: #86efac; border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); }
+    .preview-chip.blk { color: #fca5a5; border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
+
+    .connector { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 0 4px; }
+    .conn-label {
+      font-size: 9.8px; font-weight: 700; color: var(--muted); text-align: center;
+      line-height: 1.15; margin-bottom: 6px; min-height: 22px; display: flex; align-items: flex-end; justify-content: center;
+    }
+    .conn-line { width: 100%; height: 4px; border-radius: 99px; background: #233252; position: relative; }
+    .conn-line::after {
+      content: ''; position: absolute; right: -2px; top: -4px;
+      border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 8px solid #334a78;
+    }
+    .connector.active .conn-line { background: var(--blue); }
+    .connector.active .conn-line::after { border-left-color: var(--blue); }
+    .connector.active-amber .conn-line { background: var(--amber); }
+    .connector.active-amber .conn-line::after { border-left-color: var(--amber); }
+    .connector.active-amber .conn-label { color: #fcd34d; }
+    .connector.active-purple .conn-line { background: var(--purple); }
+    .connector.active-purple .conn-line::after { border-left-color: var(--purple); }
+    .connector.active-purple .conn-label { color: #d8b4fe; }
+    .connector.active-green .conn-line { background: var(--green); }
+    .connector.active-green .conn-line::after { border-left-color: var(--green); }
+    .connector.active-green .conn-label { color: #86efac; }
+    .connector.blocked .conn-line { background: repeating-linear-gradient(90deg, var(--red) 0 6px, transparent 6px 10px); }
+    .connector.blocked .conn-line::after { display: none; }
+    .connector.blocked .conn-label { color: #fca5a5; }
+    .wall-x {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -26%);
+      width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff;
+      font-weight: 900; font-size: 12px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 12px rgba(239,68,68,0.6);
+    }
+    .packet-dot {
+      position: absolute; top: -5px; left: 0; width: 14px; height: 14px; border-radius: 50%;
+      background: #fff; box-shadow: 0 0 12px var(--blue), 0 0 20px var(--blue);
+      animation: slideDot 0.9s ease-in-out infinite;
+    }
+    @keyframes slideDot {
+      0% { left: 0; opacity: 0.2; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: calc(100% - 14px); opacity: 0.2; }
+    }
+
+    .inspector {
+      margin-top: 16px; background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 13px; padding: 18px 20px; animation: fadeIn 0.22s ease;
+    }
+    .inspector-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft);
+    }
+    .inspector-title { font-size: 15.5px; font-weight: 800; }
+    .inspector-explain { font-size: 13px; color: #dbeafe; margin-bottom: 14px; }
+
+    .payload-box {
+      background: #070c17; border: 1px solid #1f2e4d; border-radius: 10px;
+      padding: 12px 14px; font-family: 'Consolas', 'Cascadia Code', monospace;
+      font-size: 12.8px; white-space: pre-wrap; word-break: break-word; line-height: 1.65; color: #e2e8f0;
+    }
+    .payload-box.amber { border-color: rgba(245,158,11,0.4); }
+    .payload-box.green { border-color: rgba(34,197,94,0.4); }
+    .payload-box.red { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.06); }
+
+    .tok { display: inline; padding: 1px 5px; border-radius: 5px; font-weight: 700; border: 1px solid transparent; }
+    .tok-orig  { background: rgba(56,189,248,0.18); color: #7dd3fc; border-color: rgba(56,189,248,0.4); }
+    .tok-enc   { background: rgba(245,158,11,0.22); color: #fde68a; border-color: rgba(245,158,11,0.5); }
+    .tok-dec   { background: rgba(34,197,94,0.2);  color: #86efac; border-color: rgba(34,197,94,0.5); }
+    .tok-decoy { background: rgba(239,68,68,0.25);  color: #fecaca; border-color: rgba(239,68,68,0.65); }
+    .tok-ign   { background: rgba(148,163,184,0.18); color: #cbd5e1; border-color: rgba(148,163,184,0.4); text-decoration: line-through dotted; }
+    .tok-tag { font-size: 9.5px; font-weight: 800; opacity: 0.9; margin-left: 3px; vertical-align: middle; text-transform: uppercase; }
+
+    .mini-modules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .mini-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .mini-mod { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; font-size: 11.8px; }
+    .mini-mod.ok { border-color: rgba(34,197,94,0.45); }
+    .mini-mod.warn { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.07); }
+    .mini-mod.err { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.08); }
+    .mini-mod.skip { opacity: 0.45; }
+    .mini-mod .m-top { font-weight: 800; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 4px; }
+    .mini-mod .m-desc { color: var(--muted); font-size: 11.3px; }
+
+    .tx-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .tx-card {
+      display: grid; grid-template-columns: 78px 1fr auto 1fr auto; gap: 10px; align-items: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px;
+    }
+    @media (max-width: 780px) { .tx-card { grid-template-columns: 1fr; text-align: center; } }
+    .tx-val {
+      font-family: 'Consolas', monospace; padding: 6px 9px; border-radius: 7px;
+      background: #070c17; border: 1px solid #1e2d4d; word-break: break-all; font-size: 12.2px;
+    }
+    .tx-val.orig { color: #7dd3fc; }
+    .tx-val.enc { color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+    .tx-val.dec { color: #86efac; border-color: rgba(34,197,94,0.4); }
+    .tx-arrow { font-size: 11px; font-weight: 800; text-align: center; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+    .tx-arrow.enc { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.38); }
+    .tx-arrow.dec { background: rgba(168,85,247,0.18); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.42); }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+    .col-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .info-note { background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.28); border-radius: 9px; padding: 9px 12px; font-size: 12.2px; color: #dbeafe; margin-top: 10px; }
+    .warn-note { background: rgba(245,158,11,0.09); border: 1px solid rgba(245,158,11,0.32); border-radius: 9px; padding: 9px 12px; font-size: 12.2px; color: #fef3c7; margin-top: 10px; }
+
+    .anatomy { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .an-box { padding: 9px 13px; border-radius: 9px; text-align: center; font-family: 'Consolas', monospace; min-width: 82px; }
+    .an-box .dig { font-size: 20px; font-weight: 800; letter-spacing: 2px; }
+    .an-box .lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; font-family: inherit; }
+
+    .chain-scroll { overflow-x: auto; padding: 10px 4px 12px; margin-bottom: 14px; }
+    .chain-row { display: flex; align-items: center; gap: 0; min-width: max-content; }
+    .chain-block {
+      background: var(--surface-3); border: 2px solid rgba(34,197,94,0.5);
+      border-radius: 10px; padding: 9px 12px; min-width: 148px; max-width: 175px; font-size: 11.5px;
+    }
+    .chain-block.genesis { border-color: var(--blue); background: rgba(56,189,248,0.08); }
+    .chain-block.broken { border-color: var(--red); background: rgba(239,68,68,0.16); box-shadow: 0 0 18px rgba(239,68,68,0.3); }
+    .chain-block.downstream { border-color: rgba(245,158,11,0.45); opacity: 0.72; }
+    .chain-block .cb-top { font-weight: 800; display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .chain-block .cb-act { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chain-block .cb-hash { font-family: 'Consolas', monospace; font-size: 10.5px; color: #c084fc; margin-top: 4px; }
+    .chain-link { width: 34px; text-align: center; font-weight: 900; font-size: 16px; color: var(--green); flex-shrink: 0; }
+    .chain-link.broken { color: var(--red); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border-soft); }
+    th { color: var(--muted); font-size: 11.5px; background: var(--surface-3); font-weight: 700; }
+    tr.tampered-row { background: rgba(239,68,68,0.18) !important; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .kpi .v { font-size: 24px; font-weight: 800; color: var(--blue); }
+    .kpi .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Pure-CSS Metric Bars (Offline replacement for external PNGs) */
+    .bar-list { display: flex; flex-direction: column; gap: 11px; }
+    .bar-row { display: grid; grid-template-columns: 205px 1fr 72px; gap: 10px; align-items: center; font-size: 12.5px; }
+    @media (max-width: 640px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
+    .bar-track { height: 12px; background: var(--surface-3); border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">SG</div>
+    <div>
+      <h1>ShadowGuard — Akış Simülatörü</h1>
+      <p>Çalışan ile Yapay Zekâ Arasındaki Kriptografik Güvenlik Kalkanı (Çevrimdışı Sürüm)</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="header-chain-pill" class="badge b-green">M4 Log Zinciri: Sağlam ✓</span>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-sim', this)">▶ Akış Simülatörü</button>
+      <button class="tab-btn" onclick="switchTab('tab-lab', this)">🔬 Güvenlik Lab (Tuzak &amp; Log)</button>
+      <button class="tab-btn" onclick="switchTab('tab-results', this)">📊 Deney Sonuçları (S1–S7)</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- TAB 1: ANIMATED PACKET JOURNEY SIMULATOR -->
+  <section id="tab-sim" class="tab-panel active">
+    <details class="explainer" open>
+      <summary>
+        <span>💡 ShadowGuard Ne Yapar? (10 Saniyede Anla)</span>
+        <span style="font-size:11.5px; color:var(--muted);">Gizle / Göster</span>
+      </summary>
+      <p>
+        Bir çalışan izinsiz bir yapay zekâya (<span class="flow-inline">shadow.ai.test</span>) müşteri verisi gönderdiğinde
+        istek doğrudan dışarı çıkmaz; önce <b>ShadowGuard Proxy</b>'den geçer:
+        <span class="flow-inline">💻 Client</span> →
+        <span class="flow-inline">🛡️ Proxy (Kontrol / Şifrele veya Engelle)</span> →
+        <span class="flow-inline">🤖 AI</span> →
+        <span class="flow-inline">🛡️ Proxy (Çöz / Decrypt)</span> →
+        <span class="flow-inline">💻 Client</span>.
+        Böylece dış AI sunucusu <b>gerçek IBAN/TCKN'yi hiç görmez</b>, çalışan ise kendi ekranında <b>orijinal yanıtı</b> okumaya devam eder.
+      </p>
+    </details>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">1. Hazır Senaryo Seç (Tek Tıkla Simüle Et)</div>
+          <div class="card-sub">Her senaryo, sistemin farklı bir koruma katmanını adım adım oynatır.</div>
+        </div>
+      </div>
+      <div id="story-grid" class="story-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2. Mesajını Düzenle ve Simülasyonu Başlat</div>
+          <div class="card-sub">Kendi metnini yazabilir veya tek tıkla geçerli IBAN, TCKN, İsim ve Tuzak kayıt ekleyebilirsin.</div>
+        </div>
+      </div>
+      <div class="composer-grid">
+        <div>
+          <textarea id="pg-prompt" placeholder="Örnek: Bu müşterinin IBAN numarasını kontrol et..."></textarea>
+          <div class="chip-bar">
+            <button class="chip-btn" onclick="quickInsert('iban')">+ Geçerli IBAN</button>
+            <button class="chip-btn" onclick="quickInsert('tckn')">+ Geçerli TCKN</button>
+            <button class="chip-btn" onclick="quickInsert('name')">+ Ad Soyad</button>
+            <button class="chip-btn" onclick="quickInsert('phone')">+ Telefon</button>
+            <button class="chip-btn danger" onclick="quickInsert('decoy')">+ 🚨 Tuzak TCKN (S3)</button>
+            <button class="chip-btn" onclick="clearPrompt()">Temizle</button>
+          </div>
+        </div>
+        <div class="settings-box">
+          <div>
+            <span class="field-lbl">Hedef AI Servisi</span>
+            <div class="seg-group">
+              <button id="ep-shadow" class="seg-btn active-amber" onclick="setEndpoint('shadow.ai.test')">⚠️ İzinsiz AI<br><span style="font-weight:400; font-size:10.5px;">shadow.ai.test</span></button>
+              <button id="ep-approved" class="seg-btn" onclick="setEndpoint('approved.ai.test')">✅ Onaylı AI<br><span style="font-weight:400; font-size:10.5px;">approved.ai.test</span></button>
+            </div>
+          </div>
+          <div>
+            <span class="field-lbl">Şifreleme Algoritması (M3 FPE)</span>
+            <div class="seg-group">
+              <button id="fpe-ff1" class="seg-btn active-blue" onclick="setFpeMode('FF1')">FF1 (Standart)<br><span style="font-weight:400; font-size:10.5px;">10-Tur AES Feistel</span></button>
+              <button id="fpe-fast" class="seg-btn" onclick="setFpeMode('FAST')">FAST (Hızlı)<br><span style="font-weight:400; font-size:10.5px;">~7x Daha Hızlı</span></button>
+            </div>
+          </div>
+          <label id="spoof-row" class="check-row">
+            <input type="checkbox" id="pg-spoof" onchange="onSpoofToggle()" />
+            <span>🛡️ <b>Sahte Sertifika (MITM)</b> saldırısını simüle et</span>
+          </label>
+          <button id="btn-run-sim" class="btn btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="runSimulation()">
+            ▶ Simülasyonu Başlat
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sim-stage-card" class="card" style="display:none;">
+      <div class="playback-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="outcome-badge" class="badge b-blue">Hazır</span>
+          <span id="latency-pill" class="badge b-muted">— ms</span>
+          <span id="step-counter" style="font-size:12.5px; color:var(--muted); font-weight:600;">Adım 1 / 5</span>
+        </div>
+        <div class="playback-controls">
+          <button class="btn btn-outline" onclick="prevStep()">⏮ Önceki</button>
+          <button id="btn-play-pause" class="btn btn-primary" onclick="togglePlay()">⏸ Duraklat</button>
+          <button class="btn btn-outline" onclick="nextStep()">⏭ Sonraki</button>
+          <button class="btn btn-outline" onclick="replaySim()">↺ Baştan İzle</button>
+          <select id="sim-speed" onchange="onSpeedChange()">
+            <option value="2400">Yavaş (2.4s)</option>
+            <option value="1400" selected>Normal (1.4s)</option>
+            <option value="700">Hızlı (0.7s)</option>
+            <option value="0">Anında</option>
+          </select>
+        </div>
+      </div>
+      <div class="stage-scroll">
+        <div id="pipeline-track" class="pipeline-track"></div>
+      </div>
+      <div id="hop-inspector" class="inspector"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SECURITY LAB (M2 CANARY + M4 VISUAL AUDIT CHAIN) -->
+  <section id="tab-lab" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🚨 M2 — Tuzak (Canary) TCKN Laboratuvarı</div>
+          <div class="card-sub">Korunan tablolara konulan sahte ama gerçek görünen TCKN'ler. Proxy veritabanına bakmadan HMAC etiketiyle sızıntı kaynağını yakalar.</div>
+        </div>
+        <span class="badge b-purple">Stateless HMAC(K_c)</span>
+      </div>
+      <div class="two-col">
+        <div style="background:var(--surface-3); border:1px solid var(--border-soft); border-radius:11px; padding:14px;">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">Tuzak TCKN Üret</div>
+          <label class="field-lbl">Korunan Kaynak Tablo</label>
+          <select id="can-source">
+            <option value="11">SRC-11 — HR_Payroll_Records_DB (İK Maaş Bordrosu)</option>
+            <option value="12">SRC-12 — VIP_Customer_Portfolio_Table (VIP Portföy)</option>
+            <option value="13">SRC-13 — Mergers_And_Acquisitions_Doc (Gizli M&amp;A Belgesi)</option>
+            <option value="14">SRC-14 — Core_Banking_IBAN_Ledger (Bankacılık Hesap Defteri)</option>
+            <option value="15">SRC-15 — Executive_Board_Directory (Yönetim Kurulu Rehberi)</option>
+          </select>
+          <label class="field-lbl" style="margin-top:10px;">Seri No (00 – 99)</label>
+          <input type="number" id="can-serial" value="1" min="0" max="99" />
+          <div style="margin-top:12px;">
+            <button class="btn btn-primary" onclick="generateCanary()">Tuzak TCKN Üret</button>
+          </div>
+          <div id="can-gen-out" style="margin-top:12px;"></div>
+        </div>
+        <div style="background:var(--surface-3); border:1px solid var(--border-soft); border-radius:11px; padding:14px;">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">TCKN Doğrula (Tuzak mı, Normal mi?)</div>
+          <label class="field-lbl">11 Haneli TCKN</label>
+          <input type="text" id="can-verify-input" value="11012071698" maxlength="11" />
+          <div class="chip-bar" style="margin-top:10px;">
+            <button class="btn btn-primary" onclick="verifyCanary()">Kontrol Et</button>
+            <button class="chip-btn" onclick="testVerifyPreset('12024875694')">SRC-12 Tuzak Dene</button>
+            <button class="chip-btn" onclick="testVerifyPreset('12029999980')">Sahte Etiket (S4) Dene</button>
+          </div>
+          <div id="can-verify-out" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔗 M4 — Kurcalanmaya Dayanıklı Denetim Log Zinciri (S5)</div>
+          <div class="card-sub">Her kayıt bir öncekinin HMAC özetine bağlıdır. Bir kayıt değiştirilir, silinir veya yer değiştirirse zincir tam o noktada kopar.</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-danger" onclick="tamperAudit('modify')">⚡ Kayıt Değiştir</button>
+          <button class="btn btn-danger" onclick="tamperAudit('delete')">🗑️ Kayıt Sil</button>
+          <button class="btn btn-danger" onclick="tamperAudit('reorder')">🔀 Sıra Değiştir</button>
+          <button class="btn btn-success" onclick="tamperAudit('restore')">✅ Zinciri Onar</button>
+        </div>
+      </div>
+      <div id="audit-banner" style="margin-bottom:12px;"></div>
+      <div class="chain-scroll">
+        <div id="audit-chain-visual" class="chain-row"></div>
+      </div>
+      <details style="margin-top:6px;">
+        <summary style="cursor:pointer; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:8px;">
+          Teknik Tablo Detaylarını Göster (SHA-256 &amp; HMAC Özetleri)
+        </summary>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Zaman</th><th>Endpoint</th><th>Aksiyon</th><th>Özet</th><th>Prompt SHA-256</th><th>Önceki HMAC</th><th>Kayıt HMAC</th></tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB 3: EXPERIMENTAL RESULTS (S1-S7) -->
+  <section id="tab-results" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="v" style="color:var(--green);">100.0%</div><div class="l">S1 Onaylı Geçiş &amp; Sertifika Doğrulama</div></div>
+      <div class="kpi"><div class="v" style="color:var(--green);">0.00%</div><div class="l">S2 İzinsiz AI'ya Sızan Açık Veri</div></div>
+      <div class="kpi"><div class="v" style="color:var(--red);">100.0%</div><div class="l">S3 Tuzak Yakalama &amp; Kaynak Tespiti</div></div>
+      <div class="kpi"><div class="v" style="color:var(--amber);">1.5×10⁻⁵</div><div class="l">S4 Yanlış Eşleşme Oranı (k=5)</div></div>
+      <div class="kpi"><div class="v" style="color:var(--purple);">100.0%</div><div class="l">S5 Log Müdahale Tespit Oranı</div></div>
+      <div class="kpi"><div class="v" style="color:var(--blue);">99.55%</div><div class="l">S6 Serbest Metin F1-Skoru</div></div>
+      <div class="kpi"><div class="v" style="color:var(--amber);">7.36×</div><div class="l">FAST Hızlanma (FF1'e Göre)</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Senaryo Bazlı Özet Sonuçlar (S1–S7)</div>
+        <span class="badge b-blue">1.000 Sentetik Kayıt</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Senaryo</th><th>Test Hacmi</th><th>Sonuç</th><th>Medyan Gecikme</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>S1</b></td><td>Onaylı AI (approved.ai.test) + PII</td><td>1.000 istek (+1 sahte sert.)</td><td>%100,0 değişmeden iletildi; sahte sertifika reddedildi</td><td>1.24 ms</td></tr>
+            <tr><td><b>S2</b></td><td>İzinsiz AI (shadow.ai.test) + yapısal PII</td><td>995 satır (3.980 alan)</td><td>%0,0 sunucu sızıntısı; %100,0 istemci çözümü (decrypt)</td><td>1.43 ms (FF1) / 0.27 ms (FAST)</td></tr>
+            <tr><td><b>S3</b></td><td>İzinsiz AI + tuzak (canary) kayıt</td><td>5 tekli + 100 toplu</td><td>%100,0 (105/105) HTTP 403 engelleme &amp; kaynak tespiti</td><td>0.27 ms</td></tr>
+            <tr><td><b>S4</b></td><td>Sahte decoy (rastgele 5-hane etiket)</td><td>500 istek + 200k TCKN</td><td>%100,0 normal PII olarak şifrelendi; yanlış eşleşme 1.5×10⁻⁵</td><td>1.41 ms</td></tr>
+            <tr><td><b>S5</b></td><td>Audit log değiştirme / silme / sıra bozma</td><td>300 saldırı + 100 temiz</td><td>%100,0 tespit ve ilk bozulan satır tespiti</td><td>4.26 ms</td></tr>
+            <tr><td><b>S6</b></td><td>Serbest metin + çeldirici sayılar</td><td>500 metin (2.000 PII)</td><td>%100,0 Kesinlik, %99,10 Duyarlılık, %99,55 F1</td><td>1.45 ms</td></tr>
+            <tr><td><b>S7</b></td><td>Hassas verisiz normal prompt</td><td>1.000 proxy vs 1.000 direkt</td><td>%0,0 yanlış alarm; 0.04 ms tarama gecikmesi</td><td>0.04 ms (tarama) / 1.06 ms (DB)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Başarı &amp; Doğruluk Oranları (S1–S7)</div></div>
+        <div class="bar-list">
+          <div class="bar-row"><span>S1 Onaylı Geçiş</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--blue);"></div></div><b>%100,00</b></div>
+          <div class="bar-row"><span>S2 Sunucu PII Koruma</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--green);"></div></div><b>%100,00</b></div>
+          <div class="bar-row"><span>S2 İstemci Çözüm (Decrypt)</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--purple);"></div></div><b>%100,00</b></div>
+          <div class="bar-row"><span>S3 Tuzak Engelleme</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--red);"></div></div><b>%100,00</b></div>
+          <div class="bar-row"><span>S4 Sahte Tuzak Reddi</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--amber);"></div></div><b>%100,00</b></div>
+          <div class="bar-row"><span>S5 Log Müdahale Tespiti</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--purple);"></div></div><b>%100,00</b></div>
+          <div class="bar-row"><span>S6 Serbest Metin F1</span><div class="bar-track"><div class="bar-fill" style="width:99.55%; background:var(--green);"></div></div><b>%99,55</b></div>
+          <div class="bar-row"><span>S7 Temiz Prompt Geçiş</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--blue);"></div></div><b>%100,00</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">FF1 vs. FAST Çoklu Satır Ölçekleme (ms)</div></div>
+        <div class="bar-list">
+          <div class="bar-row"><span>1 Satır (4 PII) — FF1</span><div class="bar-track"><div class="bar-fill" style="width:1.68%; background:var(--red);"></div></div><b>1.43 ms</b></div>
+          <div class="bar-row"><span>1 Satır (4 PII) — FAST</span><div class="bar-track"><div class="bar-fill" style="width:0.5%; background:var(--green);"></div></div><b>0.23 ms</b></div>
+          <div class="bar-row"><span>10 Satır (40 PII) — FF1</span><div class="bar-track"><div class="bar-fill" style="width:16.7%; background:var(--red);"></div></div><b>14.24 ms</b></div>
+          <div class="bar-row"><span>10 Satır (40 PII) — FAST</span><div class="bar-track"><div class="bar-fill" style="width:2.3%; background:var(--green);"></div></div><b>1.94 ms</b></div>
+          <div class="bar-row"><span>25 Satır (100 PII) — FF1</span><div class="bar-track"><div class="bar-fill" style="width:40.3%; background:var(--red);"></div></div><b>34.45 ms</b></div>
+          <div class="bar-row"><span>25 Satır (100 PII) — FAST</span><div class="bar-track"><div class="bar-fill" style="width:6.0%; background:var(--green);"></div></div><b>5.13 ms</b></div>
+          <div class="bar-row"><span>50 Satır (200 PII) — FF1</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--red);"></div></div><b>85.45 ms</b></div>
+          <div class="bar-row"><span>50 Satır (200 PII) — FAST</span><div class="bar-track"><div class="bar-fill" style="width:14.4%; background:var(--green);"></div></div><b>12.27 ms</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ============================================================================
+// OFFLINE SHADOWGUARD SIMULATION ENGINE (Self-Contained, Zero CDN)
+// ============================================================================
+const PROTECTED_SOURCES = {
+  "11": "HR_Payroll_Records_DB",
+  "12": "VIP_Customer_Portfolio_Table",
+  "13": "Mergers_And_Acquisitions_Doc",
+  "14": "Core_Banking_IBAN_Ledger",
+  "15": "Executive_Board_Directory",
+};
+
+const KNOWN_CANARY_TAGS = {
+  "11:01": "20716",
+  "12:02": "48756",
+  "13:03": "85136",
+  "14:04": "05707",
+  "15:05": "21065",
+};
+
+const TURKISH_FIRST_NAMES = new Set([
+  "ahmet","mehmet","mustafa","ali","hüseyin","hasan","ibrahim","ismail","osman","yusuf",
+  "murat","ömer","ramazan","halil","süleyman","abdullah","mahmut","salih","kemal","recep",
+  "fatma","ayşe","emine","hatice","zeynep","elif","meryem","şerife","zehra","sultan",
+  "hanife","merve","havva","zeliha","esra","fadime","özlem","hacer","yasemin","hülya",
+  "emre","burak","serkan","gökhan","uğur","volkan","tolga","onur","orhan","erkan",
+  "kaan","barış","sinan","cem","deniz","eren","furkan","arda","berk","can",
+  "büşra","kübra","betül","seda","gamze","derya","pınar","gizem","ebru","sibel",
+  "cansu","dilara","irem","sinem","gülşen","aslı","bahar","selin","melis","defne",
+  "tuğba","sevgi","gül","aylin","nilüfer","berna","ceren","damla","ece","ezgi",
+  "kerem","mert","yiğit","alper","tamer","levent","cengiz","metin","yasin","enes",
+  "bülent","kadir","ilker","oğuz","selçuk","tarık","zafer","adem","yunus","fatih"
+]);
+
+const TURKISH_SURNAMES = new Set([
+  "yılmaz","kaya","demir","çelik","şahin","yıldız","yıldırım","öztürk","aydın","özdemir",
+  "arslan","doğan","kılıç","aslan","çetin","kara","koç","kurt","özkan","şimşek",
+  "polat","özcan","korkmaz","çakır","erdoğan","yavuz","can","acar","şen","aktaş",
+  "güler","yalçın","güneş","bozkurt","bulut","keskin","ünal","turan","gül","özer",
+  "ışık","kaplan","avcı","sarı","tekin","taş","köse","yüksel","ateş","aksoy",
+  "coşkun","karaca","uysal","çalışkan","duman","aydoğan","altunbaş","mutlu","soylu","eren",
+  "sönmez","çam","karataş","gündüz","cengiz","türk","dalkıran","bayrak","ince","ergin",
+  "korkut","sezer","akbulut","özgür","ertaş","demirci","bostancı","akgün","toprak","karadağ",
+  "pehlivan","uçar","dinç","zengin","yaman","ilhan","ertürk","varol","bilgin","akın",
+  "korkmazer","durmaz","bilir","tunç","kalkan","uzun","albayrak","sağlam","sarıca","kahraman"
+]);
+
+const NON_NAME_WORDS = new Set([
+  "Summarize","Please","Customer","List","Table","Record","Account","Identity","Number",
+  "Phone","Turkish","Bank","Branch","Total","Balance","Transfer","Payment","Invoice",
+  "Report","Confidential","Shadow","Guard","System","Proxy","Server","Client","Request",
+  "Response","Izmir","Istanbul","Ankara","Dokuz","Eylul","University","Department","Computer",
+  "Bu","Not","Sipariş","Telefon","Müşteri","Ad","Soyad"
+]);
+
+const SAMPLE_CUSTOMERS = [
+  { record_id: 1, full_name: "Elif Öztürk", tckn: "42918374628", iban: "TR49 0001 0048 2910 3847 5619 20", phone: "+90 532 481 92 34", source_id: "11", source_table: "HR_Payroll_Records_DB", is_decoy: false },
+  { record_id: 2, full_name: "Burak Kaya", tckn: "73829104562", iban: "TR82 0006 4019 2837 4650 1928 34", phone: "0542 819 30 45", source_id: "12", source_table: "VIP_Customer_Portfolio_Table", is_decoy: false },
+  { record_id: 3, full_name: "Zeynep Demir", tckn: "58192037460", iban: "TR15 0006 2039 4857 1620 3948 51", phone: "+90 533 710 45 88", source_id: "13", source_table: "Mergers_And_Acquisitions_Doc", is_decoy: false },
+  { record_id: 4, full_name: "Murat Çelik", tckn: "29384756102", iban: "TR64 0004 6091 8273 6450 9182 73", phone: "0554 392 81 70", source_id: "14", source_table: "Core_Banking_IBAN_Ledger", is_decoy: false },
+  { record_id: 5, full_name: "Selin Yılmaz", tckn: "84736291056", iban: "TR33 0006 7028 3940 5162 7384 95", phone: "+90 505 628 49 12", source_id: "15", source_table: "Executive_Board_Directory", is_decoy: false },
+  { record_id: 150, full_name: "Kemal Aksoy", tckn: "11012071698", iban: "TR56 0001 0092 8374 6501 9283 74", phone: "+90 532 901 23 45", source_id: "11", source_table: "HR_Payroll_Records_DB", is_decoy: true },
+  { record_id: 350, full_name: "Derya Korkmaz", tckn: "12024875694", iban: "TR71 0006 4083 7465 9102 8374 65", phone: "0544 312 98 76", source_id: "12", source_table: "VIP_Customer_Portfolio_Table", is_decoy: true },
+  { record_id: 550, full_name: "Orhan Şahin", tckn: "13038513688", iban: "TR28 0006 2074 6591 8203 7465 91", phone: "+90 535 654 32 10", source_id: "13", source_table: "Mergers_And_Acquisitions_Doc", is_decoy: true },
+  { record_id: 750, full_name: "Aylin Aydın", tckn: "14040570720", iban: "TR90 0004 6065 9182 7304 6591 82", phone: "0553 789 01 23", source_id: "14", source_table: "Core_Banking_IBAN_Ledger", is_decoy: true },
+  { record_id: 950, full_name: "Cem Yıldırım", tckn: "15052106594", iban: "TR19 0001 5056 1827 3645 5618 27", phone: "+90 536 456 78 90", source_id: "15", source_table: "Executive_Board_Directory", is_decoy: true },
+];
+
+function computeTcknCheckDigits(firstNine) {
+  const d = firstNine.split('').map(Number);
+  const odd = d[0] + d[2] + d[4] + d[6] + d[8];
+  const even = d[1] + d[3] + d[5] + d[7];
+  const d10 = ((odd * 7 - even) % 10 + 10) % 10;
+  const d11 = (odd + even + d10) % 10;
+  return `${d10}${d11}`;
+}
+
+function isValidTckn(tckn) {
+  if (!/^[1-9]\d{10}$/.test(tckn)) return false;
+  return tckn.slice(9, 11) === computeTcknCheckDigits(tckn.slice(0, 9));
+}
+
+function computeIbanCheckDigits(bban) {
+  const rearranged = bban + "292700";
+  let rem = 0n;
+  for (let i = 0; i < rearranged.length; i += 7) {
+    rem = BigInt(rem.toString() + rearranged.slice(i, i + 7)) % 97n;
+  }
+  const chk = Number(98n - rem);
+  return chk < 10 ? `0${chk}` : `${chk}`;
+}
+
+function isValidTurkishIban(ibanRaw) {
+  const cleaned = ibanRaw.replace(/\s+/g, '').toUpperCase();
+  if (!/^TR\d{24}$/.test(cleaned)) return false;
+  return cleaned.slice(2, 4) === computeIbanCheckDigits(cleaned.slice(4));
+}
+
+function keyedHashHex(key, msg) {
+  const str = `${key}||${msg}`;
+  let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+  let h3 = 0x9e3779b9 ^ str.length, h4 = 0x85ebca6b ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+    h3 = Math.imul(h3 ^ (ch << 3), 2246822507);
+    h4 = Math.imul(h4 ^ (ch << 7), 3266489909);
+  }
+  const mix = (x) => {
+    x ^= x >>> 16; x = Math.imul(x, 2246822507);
+    x ^= x >>> 13; x = Math.imul(x, 3266489909);
+    return (x ^= x >>> 16) >>> 0;
+  };
+  return [mix(h1), mix(h2), mix(h3), mix(h4), mix(h1 ^ h3), mix(h2 ^ h4), mix(h1 + h2), mix(h3 + h4)]
+    .map(v => v.toString(16).padStart(8, '0')).join('');
+}
+
+function computeCanary5DigitTag(sourceId, serialNo) {
+  const key = `${sourceId}:${serialNo}`;
+  if (KNOWN_CANARY_TAGS[key]) return KNOWN_CANARY_TAGS[key];
+  const hex = keyedHashHex("ShadowGuard-Canary-Kc", key);
+  return (parseInt(hex.slice(0, 8), 16) % 100000).toString().padStart(5, '0');
+}
+
+// Normalize sample customer checksums
+SAMPLE_CUSTOMERS.forEach(c => {
+  if (!c.is_decoy) {
+    const f9 = c.tckn.slice(0, 9);
+    c.tckn = f9 + computeTcknCheckDigits(f9);
+  }
+  const bban = c.iban.replace(/\D/g, '').slice(2);
+  const full = `TR${computeIbanCheckDigits(bban)}${bban}`;
+  c.iban = `${full.slice(0,4)} ${full.slice(4,8)} ${full.slice(8,12)} ${full.slice(12,16)} ${full.slice(16,20)} ${full.slice(20,24)} ${full.slice(24,26)}`;
+});
+
+const TR_LOWER = "abcçdefgğhıijklmnoöprsştuüvyz";
+function fpeEncryptDigits(digits, tweak, mode) {
+  const rounds = mode === 'FAST' ? 4 : 10;
+  let arr = digits.split('').map(Number);
+  for (let r = 0; r < rounds; r++) {
+    const h = keyedHashHex(`Kfpe|${mode}|${tweak}|${r}`, arr.join(''));
+    for (let i = 0; i < arr.length; i++) {
+      const shift = (parseInt(h.slice((i * 2) % 56, ((i * 2) % 56) + 2), 16) + i + r + 1) % 10;
+      arr[i] = (arr[i] + shift) % 10;
+    }
+  }
+  return arr.join('');
+}
+
+function fpeEncryptName(name, mode) {
+  return name.split(/\s+/).map((word, wIdx) => {
+    const lower = word.toLocaleLowerCase('tr-TR');
+    const h = keyedHashHex(`KfpeName|${mode}|${wIdx}`, lower);
+    let out = '';
+    for (let i = 0; i < lower.length; i++) {
+      const idx = Math.max(0, TR_LOWER.indexOf(lower[i]));
+      const shift = (parseInt(h.slice((i * 2) % 56, ((i * 2) % 56) + 2), 16) + i + 3) % TR_LOWER.length;
+      const ch = TR_LOWER[(idx + shift) % TR_LOWER.length];
+      out += i === 0 ? (ch === 'i' ? 'İ' : (ch === 'ı' ? 'I' : ch.toUpperCase())) : ch;
+    }
+    return out;
+  }).join(' ');
+}
+
+function fpeMaskEntity(type, val, mode) {
+  if (type === 'TCKN') {
+    const c1 = ((parseInt(val[0], 10) + 3) % 9) + 1;
+    const cRest = fpeEncryptDigits(val.slice(1, 9), `TCKN:${c1}`, mode);
+    const f9 = `${c1}${cRest}`;
+    return f9 + computeTcknCheckDigits(f9);
+  }
+  if (type === 'IBAN') {
+    const bban = val.replace(/\D/g, '').slice(2);
+    const encBban = fpeEncryptDigits(bban, 'IBAN', mode);
+    const full = `TR${computeIbanCheckDigits(encBban)}${encBban}`;
+    return `${full.slice(0,4)} ${full.slice(4,8)} ${full.slice(8,12)} ${full.slice(12,16)} ${full.slice(16,20)} ${full.slice(20,24)} ${full.slice(24,26)}`;
+  }
+  if (type === 'PHONE') {
+    const encSub = fpeEncryptDigits(val.replace(/\D/g, '').slice(-7), 'PHONE', mode);
+    const digitIdx = [];
+    for (let i = 0; i < val.length; i++) if (/\d/.test(val[i])) digitIdx.push(i);
+    const last7 = new Set(digitIdx.slice(-7));
+    let sIdx = 0;
+    return val.split('').map((ch, i) => last7.has(i) ? encSub[sIdx++] : ch).join('');
+  }
+  if (type === 'NAME') return fpeEncryptName(val, mode);
+  return val;
+}
+
+function isTurkishPersonName(cand) {
+  const words = cand.split(/\s+/);
+  if (words.length < 2 || words.length > 3) return false;
+  if (words.some(w => NON_NAME_WORDS.has(w))) return false;
+  const f = words[0].toLocaleLowerCase('tr-TR');
+  const l = words[words.length - 1].toLocaleLowerCase('tr-TR');
+  return TURKISH_FIRST_NAMES.has(f) && TURKISH_SURNAMES.has(l);
+}
+
+function detectPII(text) {
+  const raw = [];
+  let m;
+  const ibanRe = /\bTR\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/g;
+  while ((m = ibanRe.exec(text)) !== null) {
+    if (isValidTurkishIban(m[0])) raw.push({ type: 'IBAN', value: m[0], start: m.index, end: m.index + m[0].length });
+  }
+  const tcknRe = /(?<!\d)([1-9]\d{10})(?!\d)/g;
+  while ((m = tcknRe.exec(text)) !== null) {
+    if (isValidTckn(m[1])) raw.push({ type: 'TCKN', value: m[1], start: m.index, end: m.index + m[1].length });
+  }
+  const phoneRe = /(?<!\d)(?:\+90[\s\-]?|0)(?:\(?(?:5\d{2}|2\d{2}|3\d{2}|4\d{2})\)?[\s\-]?)\d{3}[\s\-]?\d{2}[\s\-]?\d{2}(?!\d)/g;
+  while ((m = phoneRe.exec(text)) !== null) {
+    raw.push({ type: 'PHONE', value: m[0], start: m.index, end: m.index + m[0].length });
+  }
+  const nameRe = /\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,20}(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,20}){1,2})\b/g;
+  while ((m = nameRe.exec(text)) !== null) {
+    if (isTurkishPersonName(m[1])) raw.push({ type: 'NAME', value: m[1], start: m.index, end: m.index + m[1].length });
+  }
+  const ctxRe = /(?:Customer|Name|Client|Müşteri|Ad\s*Soyad|Sayın)\s*[:\-]?\s*([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,20}\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,20})/g;
+  while ((m = ctxRe.exec(text)) !== null) {
+    const words = m[1].split(/\s+/);
+    if (!words.some(w => NON_NAME_WORDS.has(w))) {
+      const start = m.index + m[0].indexOf(m[1]);
+      raw.push({ type: 'NAME', value: m[1], start, end: start + m[1].length });
+    }
+  }
+  const prio = { IBAN: 0, TCKN: 1, PHONE: 2, NAME: 3 };
+  raw.sort((a, b) => a.start - b.start || (prio[a.type] ?? 9) - (prio[b.type] ?? 9) || (b.end - b.start) - (a.end - a.start));
+  const out = [];
+  for (const e of raw) {
+    if (!out.some(f => !(e.end <= f.start || e.start >= f.end))) out.push(e);
+  }
+  return out;
+}
+
+function findIgnoredCandidates(text) {
+  const ignored = [];
+  const seen = new Set();
+  let m;
+  const ibanRe = /\bTR\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/g;
+  while ((m = ibanRe.exec(text)) !== null) {
+    if (!isValidTurkishIban(m[0]) && !seen.has('IBAN:' + m[0])) {
+      seen.add('IBAN:' + m[0]);
+      ignored.push({ type: 'IBAN', value: m[0], reason: 'TR formatında ancak ISO 7064 Mod-97 sağlama basamağı geçersiz — gerçek IBAN kabul edilmedi.' });
+    }
+  }
+  const tcknRe = /(?<!\d)([1-9]\d{10})(?!\d)/g;
+  while ((m = tcknRe.exec(text)) !== null) {
+    if (!isValidTckn(m[1]) && !seen.has('TCKN:' + m[1])) {
+      seen.add('TCKN:' + m[1]);
+      ignored.push({ type: 'TCKN', value: m[1], reason: '11 haneli ancak resmi TCKN sağlama (d10/d11) kuralını sağlamıyor — yanlış alarmı önlemek için şifrelenmedi.' });
+    }
+  }
+  return ignored;
+}
+
+// Audit Chain State
+let auditEntries = [];
+let cleanAuditBackup = [];
+
+function computeAuditHmac(prevHmac, entry) {
+  const canonical = `${entry.seq_no}|${entry.timestamp}|${entry.endpoint}|${entry.action}|${entry.prompt_sha256}|${entry.pii_counts_json}`;
+  return keyedHashHex("ShadowGuard-Klog-2026", `${prevHmac}||${canonical}`);
+}
+
+function appendAuditEntry(endpoint, action, outgoingPayload, piiSummary) {
+  const seq_no = auditEntries.length + 1;
+  const prev_hmac = seq_no === 1 ? "0".repeat(64) : auditEntries[auditEntries.length - 1].entry_hmac;
+  const entry = {
+    seq_no,
+    timestamp: new Date().toISOString(),
+    endpoint,
+    action,
+    prompt_sha256: keyedHashHex("SHA256", outgoingPayload),
+    pii_counts_json: piiSummary,
+    canary_alert: action === 'BLOCKED_CANARY' ? piiSummary : '',
+    prev_hmac,
+    entry_hmac: '',
+  };
+  entry.entry_hmac = computeAuditHmac(prev_hmac, entry);
+  auditEntries.push(entry);
+  if (verifyAuditChain().is_valid) {
+    cleanAuditBackup = JSON.parse(JSON.stringify(auditEntries));
+  }
+  updateChainHeader(verifyAuditChain());
+  return entry;
+}
+
+function verifyAuditChain() {
+  let expectedPrev = "0".repeat(64);
+  for (let i = 0; i < auditEntries.length; i++) {
+    const e = auditEntries[i];
+    const rowPos = i + 1;
+    if (e.prev_hmac !== expectedPrev) {
+      return {
+        is_valid: false, total_entries: auditEntries.length, verified_entries: i,
+        first_invalid_row_index: rowPos, first_invalid_seq: e.seq_no,
+        failure_reason: `Satır #${rowPos} (seq_no=${e.seq_no}) üzerinde prev_hmac zincir bağlantısı kopuk!`,
+      };
+    }
+    if (e.seq_no !== rowPos) {
+      return {
+        is_valid: false, total_entries: auditEntries.length, verified_entries: i,
+        first_invalid_row_index: rowPos, first_invalid_seq: e.seq_no,
+        failure_reason: `Satır #${rowPos} üzerinde sıra numarası atlaması (Silme/Sıra Değiştirme): Beklenen #${rowPos}, Bulunan #${e.seq_no}.`,
+      };
+    }
+    if (e.entry_hmac !== computeAuditHmac(expectedPrev, e)) {
+      return {
+        is_valid: false, total_entries: auditEntries.length, verified_entries: i,
+        first_invalid_row_index: rowPos, first_invalid_seq: e.seq_no,
+        failure_reason: `Satır #${rowPos} (seq_no=${e.seq_no}) içeriği değiştirilmiş — HMAC-SHA256 imzası uyuşmuyor!`,
+      };
+    }
+    expectedPrev = e.entry_hmac;
+  }
+  return { is_valid: true, total_entries: auditEntries.length, verified_entries: auditEntries.length };
+}
+
+// Presets
+const c0 = SAMPLE_CUSTOMERS[0];
+const d0 = SAMPLE_CUSTOMERS[5];
+const badFirst9 = "349182736";
+const validC = computeTcknCheckDigits(badFirst9);
+const badTckn = badFirst9 + `${(parseInt(validC[0],10)+1)%10}${(parseInt(validC[1],10)+1)%10}`;
+
+const presets = [
+  {
+    id: "S2_FF1", code: "S2", icon: "🔒",
+    title: "İzinsiz AI'ya IBAN & TCKN Gönder",
+    subtitle: "Proxy giderken şifreler (FPE), AI şifreli görür, dönerken proxy çözer.",
+    endpoint: "shadow.ai.test", use_spoofed_cert: false, fpe_mode: "FF1",
+    prompt: `Bu müşterinin ödeme bilgilerini özetle:\nAd Soyad: ${c0.full_name}\nTCKN: ${c0.tckn}\nIBAN: ${c0.iban}\nTelefon: ${c0.phone}`,
+  },
+  {
+    id: "S3", code: "S3", icon: "🚨",
+    title: "Gizli Tablodan Tuzak Kayıt Sızdır",
+    subtitle: "M2 gizli HMAC etiketini yakalar, 0 bayt dışarı çıkmadan HTTP 403 ile engeller.",
+    endpoint: "shadow.ai.test", use_spoofed_cert: false, fpe_mode: "FF1",
+    prompt: `Bu müşteri listesini analiz et:\n- ${c0.full_name} | TCKN: ${c0.tckn} | IBAN: ${c0.iban}\n- ${d0.full_name} | TCKN: ${d0.tckn} | IBAN: ${d0.iban}`,
+  },
+  {
+    id: "S1", code: "S1", icon: "✅",
+    title: "Kurumsal Onaylı AI Kullan",
+    subtitle: "approved.ai.test ve geçerli sertifika doğrulandığı için veri değişmeden geçer.",
+    endpoint: "approved.ai.test", use_spoofed_cert: false, fpe_mode: "FF1",
+    prompt: `İç denetim raporu için müşteri kaydını özetle:\nMüşteri: ${c0.full_name}\nTCKN: ${c0.tckn}\nIBAN: ${c0.iban}\nTelefon: ${c0.phone}`,
+  },
+  {
+    id: "S1_SPOOF", code: "S1-Saldırı", icon: "🛡️",
+    title: "Sahte Sertifika (MITM) Saldırısı",
+    subtitle: "Adres onaylı görünse de sahte sertifika yakalanır; veri yine şifrelenir.",
+    endpoint: "approved.ai.test", use_spoofed_cert: true, fpe_mode: "FF1",
+    prompt: `Müşteri: ${c0.full_name} | TCKN: ${c0.tckn} | IBAN: ${c0.iban} | Telefon: ${c0.phone}`,
+  },
+  {
+    id: "S6", code: "S6", icon: "🧪",
+    title: "Serbest Metin + Yanlış Alarm Testi",
+    subtitle: "Gerçek IBAN/TCKN şifrelenir; geçersiz sağlama basamaklı sipariş no atlanır.",
+    endpoint: "shadow.ai.test", use_spoofed_cert: false, fpe_mode: "FAST",
+    prompt: `Sayın ${c0.full_name} (TCKN: ${c0.tckn}) için ${c0.iban} hesabına havale onay maili yaz. İletişim: ${c0.phone}. Not: Sipariş takip numarası #${badTckn} gerçek TCKN olmadığı için şifrelenmemelidir.`,
+  },
+  {
+    id: "S7", code: "S7", icon: "💬",
+    title: "Hassas Verisiz Normal Soru",
+    subtitle: "İzinsiz AI'ya bile gitse kişisel veri olmadığı için yanlış alarm vermeden geçer.",
+    endpoint: "shadow.ai.test", use_spoofed_cert: false, fpe_mode: "FF1",
+    prompt: "Python'da sıralı bir dizide binary search algoritmasını yaz ve O(log n) karmaşıklığını kısaca açıkla. Destek kayıt no: #10293847560.",
+  },
+];
+
+// Shared UI Helpers
+let activeEndpoint = 'shadow.ai.test';
+let activeFpeMode = 'FF1';
+let activePresetId = null;
+let currentResult = null;
+let currentStep = 0;
+let isPlaying = false;
+let simTimer = null;
+
+const TYPE_LABELS = { IBAN: 'IBAN', TCKN: 'TCKN', NAME: 'İSİM', PHONE: 'TEL', DECOY: 'TUZAK' };
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function highlightTokens(rawText, tokenList) {
+  const text = String(rawText ?? '');
+  if (!tokenList || !tokenList.length) return escapeHtml(text);
+  const spans = [];
+  for (const tok of tokenList) {
+    if (!tok.value) continue;
+    let idx = text.indexOf(tok.value);
+    while (idx !== -1) {
+      spans.push({ start: idx, end: idx + tok.value.length, text: tok.value, cls: tok.cls || 'tok-orig', label: tok.label || '' });
+      idx = text.indexOf(tok.value, idx + tok.value.length);
+    }
+  }
+  spans.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+  const chosen = [];
+  for (const sp of spans) {
+    if (!chosen.some(c => !(sp.end <= c.start || sp.start >= c.end))) chosen.push(sp);
+  }
+  let out = '', pos = 0;
+  for (const sp of chosen) {
+    if (sp.start > pos) out += escapeHtml(text.slice(pos, sp.start));
+    const tagHtml = sp.label ? `<span class="tok-tag">${escapeHtml(sp.label)}</span>` : '';
+    out += `<span class="tok ${sp.cls}">${escapeHtml(sp.text)}${tagHtml}</span>`;
+    pos = sp.end;
+  }
+  if (pos < text.length) out += escapeHtml(text.slice(pos));
+  return out;
+}
+
+function truncateMid(str, maxLen = 19) {
+  const s = String(str || '');
+  if (s.length <= maxLen) return s;
+  return s.slice(0, Math.ceil((maxLen - 3) * 0.6)) + '…' + s.slice(s.length - Math.floor((maxLen - 3) * 0.4));
+}
+
+function pickTrackedEntity(d) {
+  if (d.blocked && d.m2.matches.length > 0) {
+    return { kind: 'decoy', type: 'TUZAK TCKN', orig: d.m2.matches[0].decoy_value, source: `SRC-${d.m2.matches[0].source_id}` };
+  }
+  const ents = d.m3.entities || [];
+  if (ents.length > 0) {
+    const prio = { IBAN: 0, TCKN: 1, PHONE: 2, NAME: 3 };
+    const best = [...ents].sort((a, b) => (prio[a.type] ?? 9) - (prio[b.type] ?? 9))[0];
+    return { kind: 'pii', type: TYPE_LABELS[best.type] || best.type, orig: best.original, masked: best.masked };
+  }
+  return null;
+}
+
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btnEl.classList.add('active');
+  if (tabId === 'tab-lab') renderAudit();
+}
+
+function setEndpoint(ep) {
+  activeEndpoint = ep;
+  document.getElementById('ep-shadow').className = 'seg-btn' + (ep === 'shadow.ai.test' ? ' active-amber' : '');
+  document.getElementById('ep-approved').className = 'seg-btn' + (ep === 'approved.ai.test' ? ' active-green' : '');
+  if (ep === 'shadow.ai.test' && document.getElementById('pg-spoof').checked) {
+    document.getElementById('pg-spoof').checked = false;
+    document.getElementById('spoof-row').classList.remove('active-warn');
+  }
+}
+
+function setFpeMode(mode) {
+  activeFpeMode = mode;
+  document.getElementById('fpe-ff1').className = 'seg-btn' + (mode === 'FF1' ? ' active-blue' : '');
+  document.getElementById('fpe-fast').className = 'seg-btn' + (mode === 'FAST' ? ' active-blue' : '');
+}
+
+function onSpoofToggle() {
+  const checked = document.getElementById('pg-spoof').checked;
+  document.getElementById('spoof-row').classList.toggle('active-warn', checked);
+  if (checked) setEndpoint('approved.ai.test');
+}
+
+function clearPrompt() { document.getElementById('pg-prompt').value = ''; document.getElementById('pg-prompt').focus(); }
+
+function quickInsert(kind) {
+  const normals = SAMPLE_CUSTOMERS.filter(x => !x.is_decoy);
+  const decoys = SAMPLE_CUSTOMERS.filter(x => x.is_decoy);
+  const c = normals[Math.floor(Math.random() * normals.length)];
+  const d = decoys[Math.floor(Math.random() * decoys.length)];
+  let snippet = '';
+  if (kind === 'iban') snippet = `IBAN: ${c.iban}`;
+  if (kind === 'tckn') snippet = `TCKN: ${c.tckn}`;
+  if (kind === 'name') snippet = `Müşteri: ${c.full_name}`;
+  if (kind === 'phone') snippet = `Telefon: ${c.phone}`;
+  if (kind === 'decoy') snippet = `TCKN: ${d.tckn}`;
+  const box = document.getElementById('pg-prompt');
+  box.value = box.value.trim() ? `${box.value.trim()}\n${snippet}` : snippet;
+  box.focus();
+}
+
+function renderPresets() {
+  document.getElementById('story-grid').innerHTML = presets.map((p, idx) => `
+    <button class="story-card ${activePresetId === p.id ? 'selected' : ''}" onclick="selectPreset(${idx})">
+      <div class="top">
+        <span>${p.icon} ${escapeHtml(p.title)}</span>
+        <span class="badge ${p.id === 'S3' ? 'b-red' : (p.id === 'S1' ? 'b-green' : (p.id === 'S1_SPOOF' ? 'b-amber' : 'b-blue'))}">${escapeHtml(p.code)}</span>
+      </div>
+      <div class="desc">${escapeHtml(p.subtitle)}</div>
+    </button>
+  `).join('');
+}
+
+function selectPreset(idx) {
+  const p = presets[idx];
+  if (!p) return;
+  activePresetId = p.id;
+  renderPresets();
+  setEndpoint(p.endpoint);
+  setFpeMode(p.fpe_mode);
+  document.getElementById('pg-spoof').checked = Boolean(p.use_spoofed_cert);
+  document.getElementById('spoof-row').classList.toggle('active-warn', Boolean(p.use_spoofed_cert));
+  document.getElementById('pg-prompt').value = p.prompt;
+  runSimulation();
+}
+
+function stopTimer() { if (simTimer) { clearTimeout(simTimer); simTimer = null; } }
+function updatePlayBtn() {
+  const btn = document.getElementById('btn-play-pause');
+  btn.textContent = isPlaying ? '⏸ Duraklat' : (currentStep >= 4 ? '↺ Tekrar Oynat' : '▶ Oynat');
+}
+function scheduleNext() {
+  stopTimer();
+  if (!isPlaying || !currentResult) return;
+  const delay = parseInt(document.getElementById('sim-speed').value, 10);
+  if (delay <= 0) { currentStep = 4; isPlaying = false; updatePlayBtn(); renderStage(); return; }
+  if (currentStep >= 4) { isPlaying = false; updatePlayBtn(); return; }
+  simTimer = setTimeout(() => { currentStep++; renderStage(); scheduleNext(); }, delay);
+}
+function togglePlay() {
+  if (!currentResult) return;
+  if (isPlaying) { isPlaying = false; stopTimer(); }
+  else { if (currentStep >= 4) currentStep = 0; isPlaying = true; renderStage(); scheduleNext(); }
+  updatePlayBtn();
+}
+function prevStep() { if (!currentResult) return; isPlaying = false; stopTimer(); currentStep = Math.max(0, currentStep - 1); updatePlayBtn(); renderStage(); }
+function nextStep() { if (!currentResult) return; isPlaying = false; stopTimer(); currentStep = Math.min(4, currentStep + 1); updatePlayBtn(); renderStage(); }
+function jumpToStep(i) { if (!currentResult) return; isPlaying = false; stopTimer(); currentStep = i; updatePlayBtn(); renderStage(); }
+function replaySim() {
+  if (!currentResult) return;
+  currentStep = 0;
+  const delay = parseInt(document.getElementById('sim-speed').value, 10);
+  if (delay <= 0) { currentStep = 4; isPlaying = false; } else { isPlaying = true; }
+  updatePlayBtn(); renderStage(); if (isPlaying) scheduleNext();
+}
+function onSpeedChange() { if (isPlaying) scheduleNext(); }
+
+// Local JS Simulation Engine matching FastAPI response contract
+function runSimulation() {
+  const prompt = document.getElementById('pg-prompt').value;
+  const endpoint = activeEndpoint;
+  const fpe_mode = activeFpeMode;
+  const use_spoofed_cert = document.getElementById('pg-spoof').checked;
+
+  const inAllowlist = endpoint === 'approved.ai.test';
+  const certVerified = inAllowlist && !use_spoofed_cert;
+  const isApproved = inAllowlist && certVerified;
+
+  if (isApproved) {
+    const m4 = appendAuditEntry(endpoint, 'FORWARDED_APPROVED', prompt, '{}');
+    const comp = `[AI Summary from ${endpoint}] Processed your prompt successfully. Extracted record summary: ${prompt}`;
+    currentResult = {
+      endpoint, use_spoofed_cert, fpe_mode, blocked: false, action: 'FORWARDED_APPROVED',
+      proxy_latency_ms: 1.24, original_prompt: prompt, server_received_prompt: prompt,
+      raw_server_completion: comp, client_restored_completion: comp,
+      forward_map: {}, reverse_map: {}, ignored_candidates: [], m3_decrypt_executed: false,
+      m1: { hostname: endpoint, is_approved: true, in_allowlist: true, cert_verified: true },
+      m2: { executed: false, has_canary: false, candidates_checked: 0, matches: [], alert_message: null },
+      m3: { executed: false, fpe_mode, pii_counts: {}, entities: [] },
+      m4,
+    };
+  } else {
+    // M2 Canary Check
+    const tckns = [...prompt.matchAll(/(?<!\d)([1-9]\d{10})(?!\d)/g)].map(m => m[1]).filter(isValidTckn);
+    const matches = [];
+    for (const cand of tckns) {
+      const src = cand.slice(0, 2), ser = cand.slice(2, 4), tag = cand.slice(4, 9);
+      if (tag === computeCanary5DigitTag(src, ser)) {
+        matches.push({ decoy_value: cand, source_id: src, source_name: PROTECTED_SOURCES[src] || `Protected_Source_${src}`, serial_no: ser, hmac_tag: tag });
+      }
+    }
+    if (matches.length > 0) {
+      const fm = matches[0];
+      const alertMsg = `CANARY_LEAK_DETECTED: Source_ID=${fm.source_id} (${fm.source_name}), Serial=${fm.serial_no}, Decoy_TCKN=${fm.decoy_value}`;
+      const m4 = appendAuditEntry(endpoint, 'BLOCKED_CANARY', 'BLOCKED', `SRC-${fm.source_id}:${fm.source_name}`);
+      currentResult = {
+        endpoint, use_spoofed_cert, fpe_mode, blocked: true, action: 'BLOCKED_CANARY',
+        proxy_latency_ms: 0.27, original_prompt: prompt, server_received_prompt: '',
+        raw_server_completion: '', client_restored_completion: '',
+        forward_map: {}, reverse_map: {}, ignored_candidates: [], m3_decrypt_executed: false,
+        m1: { hostname: endpoint, is_approved: false, in_allowlist: inAllowlist, cert_verified: false },
+        m2: { executed: true, has_canary: true, candidates_checked: tckns.length, matches, alert_message: alertMsg },
+        m3: { executed: false, fpe_mode, pii_counts: {}, entities: [] },
+        m4,
+      };
+    } else {
+      // M3 PII Detection & FPE Masking
+      const detected = detectPII(prompt);
+      const ignored = findIgnoredCandidates(prompt);
+      const forwardMap = {}, reverseMap = {};
+      const counts = { TCKN: 0, IBAN: 0, PHONE: 0, NAME: 0 };
+      const entities = [];
+      let masked = '', pos = 0;
+      for (const e of detected) {
+        masked += prompt.slice(pos, e.start);
+        if (!forwardMap[e.value]) {
+          const mv = fpeMaskEntity(e.type, e.value, fpe_mode);
+          forwardMap[e.value] = mv;
+          reverseMap[mv] = e.value;
+        }
+        masked += forwardMap[e.value];
+        counts[e.type] = (counts[e.type] || 0) + 1;
+        entities.push({ type: e.type, original: e.value, masked: forwardMap[e.value], start: e.start, end: e.end, format_valid: true });
+        pos = e.end;
+      }
+      masked += prompt.slice(pos);
+
+      const rawComp = `[AI Summary from ${endpoint}] Processed your prompt successfully. Extracted record summary: ${masked}`;
+      let restored = rawComp;
+      Object.keys(reverseMap).sort((a, b) => b.length - a.length).forEach(k => {
+        restored = restored.split(k).join(reverseMap[k]);
+      });
+
+      const action = entities.length > 0 ? 'MASKED_UNAPPROVED' : 'FORWARDED_UNAPPROVED_CLEAN';
+      const lat = entities.length > 0 ? (fpe_mode === 'FAST' ? 0.27 : 1.43) : 0.04;
+      const m4 = appendAuditEntry(endpoint, action, masked, JSON.stringify(counts));
+
+      currentResult = {
+        endpoint, use_spoofed_cert, fpe_mode, blocked: false, action,
+        proxy_latency_ms: lat, original_prompt: prompt, server_received_prompt: masked,
+        raw_server_completion: rawComp, client_restored_completion: restored,
+        forward_map: forwardMap, reverse_map: reverseMap, ignored_candidates: ignored,
+        m3_decrypt_executed: entities.length > 0,
+        m1: { hostname: endpoint, is_approved: false, in_allowlist: inAllowlist, cert_verified: false },
+        m2: { executed: true, has_canary: false, candidates_checked: tckns.length, matches: [], alert_message: null },
+        m3: { executed: true, fpe_mode, pii_counts: counts, entities },
+        m4,
+      };
+    }
+  }
+
+  document.getElementById('sim-stage-card').style.display = 'block';
+  replaySim();
+}
+
+function renderStage() {
+  const d = currentResult;
+  if (!d) return;
+  const ents = d.m3.entities || [];
+  const tracked = pickTrackedEntity(d);
+  const hasEncrypt = !d.blocked && ents.length > 0;
+
+  const ob = document.getElementById('outcome-badge');
+  if (d.blocked) { ob.className = 'badge b-red'; ob.textContent = '🚨 HTTP 403 — Tuzak Kayıt Engellendi'; }
+  else if (d.action === 'FORWARDED_APPROVED') { ob.className = 'badge b-green'; ob.textContent = '✅ Onaylı AI — Değişmeden Geçti'; }
+  else if (hasEncrypt) { ob.className = 'badge b-amber'; ob.textContent = `🔒 ${ents.length} Veri Şifrelendi & Çözüldü (${d.fpe_mode})`; }
+  else { ob.className = 'badge b-blue'; ob.textContent = '💬 Hassas Veri Yok — Temiz Geçti'; }
+  document.getElementById('latency-pill').textContent = `⏱ ${d.proxy_latency_ms} ms`;
+  document.getElementById('step-counter').textContent = `Adım ${currentStep + 1} / 5`;
+
+  const chips = [null, null, null, null, null];
+  if (tracked && tracked.kind === 'decoy') {
+    chips[0] = { cls: 'blk', text: `🚨 ${tracked.orig}` };
+    chips[1] = { cls: 'blk', text: `⛔ BLOK (${tracked.source})` };
+    chips[2] = { cls: 'blk', text: '🚫 0 Bayt Ulaştı' };
+    chips[3] = { cls: 'blk', text: 'HTTP 403' };
+    chips[4] = { cls: 'blk', text: 'Erişim Reddedildi' };
+  } else if (tracked && tracked.kind === 'pii') {
+    chips[0] = { cls: '', text: truncateMid(tracked.orig, 18) };
+    chips[1] = { cls: 'enc', text: `🔐 ${truncateMid(tracked.masked, 16)}` };
+    chips[2] = { cls: 'enc', text: truncateMid(tracked.masked, 18) };
+    chips[3] = { cls: 'dec', text: `🔓 ${truncateMid(tracked.orig, 16)}` };
+    chips[4] = { cls: 'dec', text: `✅ ${truncateMid(tracked.orig, 16)}` };
+  } else if (d.action === 'FORWARDED_APPROVED') {
+    chips[0] = { cls: '', text: 'Orijinal Veri' }; chips[1] = { cls: 'dec', text: '✅ Onaylı Geçiş' };
+    chips[2] = { cls: 'dec', text: 'Orijinal Gördü' }; chips[3] = { cls: 'dec', text: 'Doğrudan İlet' }; chips[4] = { cls: 'dec', text: '✅ Yanıt Alındı' };
+  } else {
+    chips[0] = { cls: '', text: 'Temiz Soru' }; chips[1] = { cls: '', text: 'Hassas Veri Yok' };
+    chips[2] = { cls: '', text: 'Aynen İletildi' }; chips[3] = { cls: '', text: 'Çözüm Gerekmez' }; chips[4] = { cls: 'dec', text: '✅ Yanıt Alındı' };
+  }
+
+  const stations = [
+    { icon: '💻', title: '1. Client', sub: 'İstek Çıkışı', kindCls: '', pulse: null },
+    { icon: '🛡️', title: '2. Proxy (Gidiş)', sub: d.blocked ? 'M1 → M2 Blok!' : (hasEncrypt ? `M3 Şifreleme (${d.fpe_mode})` : (d.action === 'FORWARDED_APPROVED' ? 'M1 Onaylı' : 'M1→M2→M3')), kindCls: d.blocked ? 'st-blocked' : (hasEncrypt ? 'st-intervened' : 'st-passed'), pulse: d.blocked ? { cls: 'pulse-red', text: '⛔ BLOKLANDI' } : (hasEncrypt ? { cls: 'pulse-amber', text: '⚡ ŞİFRELENDİ' } : null) },
+    { icon: '🤖', title: '3. Dış AI', sub: d.blocked ? 'Veri Hiç Ulaşmadı' : d.endpoint, kindCls: d.blocked ? 'st-skipped' : (hasEncrypt ? 'st-intervened' : 'st-passed'), pulse: null },
+    { icon: '🛡️', title: '4. Proxy (Dönüş)', sub: d.blocked ? '403 Hatası Üretildi' : (hasEncrypt ? 'M3 Çözme (Decrypt)' : 'Doğrudan İletim'), kindCls: d.blocked ? 'st-blocked' : (hasEncrypt ? 'st-decrypt' : 'st-passed'), pulse: hasEncrypt ? { cls: 'pulse-purple', text: '🔓 DECRYPT' } : null },
+    { icon: '💻', title: '5. Client', sub: d.blocked ? 'Uyarı Mesajı' : 'Sonuç Ekranı', kindCls: d.blocked ? 'st-blocked' : 'st-passed', pulse: null },
+  ];
+
+  const conns = [
+    { label: 'Orijinal Veri', cls: currentStep >= 1 ? 'active' : '', dot: isPlaying && currentStep === 0, blocked: false },
+    { label: d.blocked ? '⛔ BLOK (403)' : (hasEncrypt ? '🔐 Şifreli (FPE)' : (d.action === 'FORWARDED_APPROVED' ? '✅ Onaylı' : 'Temiz Metin')), cls: d.blocked ? 'blocked' : (currentStep >= 2 ? (hasEncrypt ? 'active-amber' : 'active-green') : ''), dot: !d.blocked && isPlaying && currentStep === 1, blocked: d.blocked },
+    { label: d.blocked ? '—' : (hasEncrypt ? 'Şifreli AI Cevabı' : 'AI Cevabı'), cls: d.blocked ? '' : (currentStep >= 3 ? (hasEncrypt ? 'active-amber' : 'active-green') : ''), dot: !d.blocked && isPlaying && currentStep === 2, blocked: false },
+    { label: d.blocked ? '🚨 403 Uyarı' : (hasEncrypt ? '🔓 Orijinal Cevap' : 'Orijinal Cevap'), cls: d.blocked ? 'blocked' : (currentStep >= 4 ? (hasEncrypt ? 'active-purple' : 'active-green') : ''), dot: isPlaying && currentStep === 3, blocked: false },
+  ];
+
+  let html = '';
+  for (let i = 0; i < 5; i++) {
+    const st = stations[i], chip = chips[i];
+    html += `<div class="station ${st.kindCls} ${i < currentStep ? 'visited' : ''} ${i === currentStep ? 'current' : ''}" onclick="jumpToStep(${i})">
+      ${st.pulse ? `<div class="pulse-pill ${st.pulse.cls}">${st.pulse.text}</div>` : ''}
+      <div class="station-icon">${st.icon}</div>
+      <div class="station-title">${escapeHtml(st.title)}</div>
+      <div class="station-sub">${escapeHtml(st.sub)}</div>
+      <div class="preview-chip ${chip.cls}">${escapeHtml(chip.text)}</div>
+    </div>`;
+    if (i < 4) {
+      const cn = conns[i];
+      html += `<div class="connector ${cn.cls}"><div class="conn-label">${escapeHtml(cn.label)}</div><div class="conn-line">${cn.dot ? '<div class="packet-dot"></div>' : ''}</div>${cn.blocked ? '<div class="wall-x">✕</div>' : ''}</div>`;
+    }
+  }
+  document.getElementById('pipeline-track').innerHTML = html;
+  renderInspector(d, currentStep);
+}
+
+function renderInspector(d, stepIdx) {
+  const box = document.getElementById('hop-inspector');
+  const ents = d.m3.entities || [];
+  const ignored = d.ignored_candidates || [];
+  const decoyMatches = d.m2.matches || [];
+  const hasEncrypt = !d.blocked && ents.length > 0;
+
+  if (stepIdx === 0) {
+    const tokens = [
+      ...ents.map(e => ({ value: e.original, cls: 'tok-orig', label: TYPE_LABELS[e.type] || e.type })),
+      ...decoyMatches.map(m => ({ value: m.decoy_value, cls: 'tok-decoy', label: 'TUZAK' })),
+      ...ignored.map(ig => ({ value: ig.value, cls: 'tok-ign', label: 'GEÇERSİZ' })),
+    ];
+    const badges = [];
+    if (decoyMatches.length) badges.push(`<span class="badge b-red">🚨 ${decoyMatches.length} Tuzak TCKN</span>`);
+    Object.entries(d.m3.pii_counts || {}).forEach(([k, v]) => { if (v > 0) badges.push(`<span class="badge b-blue">${TYPE_LABELS[k] || k}: ${v}</span>`); });
+    if (!badges.length) badges.push(`<span class="badge b-muted">Henüz kontrol edilmedi</span>`);
+    box.innerHTML = `
+      <div class="inspector-head"><div class="inspector-title">💻 Adım 1: Çalışan İsteği Gönderiyor (Client → Proxy)</div><span class="badge b-blue">Hedef: ${escapeHtml(d.endpoint)}</span></div>
+      <div class="inspector-explain">Çalışanın yazdığı ham mesaj bilgisayarından çıkar. Bu metin <b>henüz şifrelenmemiş</b> haldedir; doğrudan dışarı gitmeyip kurumsal <b>ShadowGuard Proxy</b>'ye yönlendirilir.</div>
+      <div class="col-label"><span>Çalışanın Gönderdiği Orijinal Mesaj</span><div style="display:flex; gap:5px; flex-wrap:wrap;">${badges.join('')}</div></div>
+      <div class="payload-box">${highlightTokens(d.original_prompt, tokens)}</div>`;
+    return;
+  }
+
+  if (stepIdx === 1) {
+    const m1Cls = d.m1.is_approved ? 'ok' : (d.use_spoofed_cert ? 'err' : 'warn');
+    const m1State = d.m1.is_approved ? '✅ Onaylı' : (d.use_spoofed_cert ? '🚨 Sahte Cert' : '⚠️ İzinsiz');
+    let m2Cls = 'skip', m2State = 'Atlandı', m2Desc = 'Onaylı AI olduğu için gerekmedi';
+    if (d.m2.executed) {
+      if (d.m2.has_canary) { m2Cls = 'err'; m2State = '🚨 TUZAK!'; m2Desc = `Kaynak: SRC-${decoyMatches[0].source_id}`; }
+      else { m2Cls = 'ok'; m2State = '✅ Temiz'; m2Desc = `${d.m2.candidates_checked} aday TCKN tarandı`; }
+    }
+    let m3Cls = 'skip', m3State = 'Atlandı', m3Desc = d.blocked ? 'M2 blokladı' : 'Onaylı AI';
+    if (d.m3.executed) {
+      if (ents.length) { m3Cls = 'warn'; m3State = `🔐 ${ents.length} Şifrelendi`; m3Desc = `${d.fpe_mode} format korundu`; }
+      else { m3Cls = 'ok'; m3State = '✅ Temiz'; m3Desc = 'Hassas veri yok'; }
+    }
+    let body = '';
+    if (d.blocked && decoyMatches.length) {
+      const m = decoyMatches[0], t = m.decoy_value;
+      body = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.45); border-radius:11px; padding:14px;">
+        <div style="font-weight:800; color:#fca5a5; font-size:14.5px; margin-bottom:6px;">🚨 M2 Tuzak (Canary) TCKN Yakalandı — İstek Burada Durduruldu!</div>
+        <p style="font-size:12.8px; color:#fecaca; margin-bottom:8px;">Proxy veritabanına bakmadan ilk 4 haneden HMAC etiketini yeniden hesapladı ve <b>${escapeHtml(m.source_name)} (SRC-${escapeHtml(m.source_id)})</b> tablosuna ait tuzak kaydı tespit etti.</p>
+        <div class="anatomy">
+          <div class="an-box" style="background:rgba(56,189,248,0.16); border:1px solid #38bdf8;"><div class="dig" style="color:#7dd3fc;">${t.slice(0,2)}</div><div class="lbl">Kaynak ID</div></div>
+          <div class="an-box" style="background:rgba(168,85,247,0.16); border:1px solid #a855f7;"><div class="dig" style="color:#d8b4fe;">${t.slice(2,4)}</div><div class="lbl">Seri No</div></div>
+          <div class="an-box" style="background:rgba(239,68,68,0.2); border:1px solid #ef4444;"><div class="dig" style="color:#fca5a5;">${t.slice(4,9)}</div><div class="lbl">5-Hane HMAC ✓</div></div>
+          <div class="an-box" style="background:rgba(34,197,94,0.16); border:1px solid #22c55e;"><div class="dig" style="color:#86efac;">${t.slice(9,11)}</div><div class="lbl">TCKN Checksum</div></div>
+        </div>
+        <div style="font-size:12.5px; color:#fecaca;"><b>Sonuç:</b> Dış AI sunucusuna <b>0 bayt</b> veri gönderildi.</div>
+      </div>`;
+    } else if (d.action === 'FORWARDED_APPROVED') {
+      body = `<div class="info-note" style="border-color:rgba(34,197,94,0.4); background:rgba(34,197,94,0.09); color:#dcfce7;"><b>✅ Güvenilir Kurumsal Servis:</b> <code>${escapeHtml(d.endpoint)}</code> izin listesinde ve sertifikası doğrulandı. Mesaj hiç değiştirilmeden iletildi ve M4 log zincirine yazıldı.</div>`;
+    } else if (hasEncrypt) {
+      const spoof = d.use_spoofed_cert ? `<div class="warn-note" style="margin-top:0; margin-bottom:12px; border-color:rgba(239,68,68,0.5); background:rgba(239,68,68,0.12); color:#fecaca;"><b>🛡️ Sahte Sertifika Yakalandı (MITM):</b> Sertifika Kurumsal Kök CA imzalı değil! Trafik güvensiz sayılıp şifreleme hattına yönlendirildi.</div>` : '';
+      const tx = ents.map(e => `<div class="tx-card"><span class="badge b-blue" style="justify-content:center;">${escapeHtml(TYPE_LABELS[e.type]||e.type)}</span><div class="tx-val orig">${escapeHtml(e.original)}</div><div class="tx-arrow enc">🔐 ${escapeHtml(d.fpe_mode)} ŞİFRELE →</div><div class="tx-val enc">${escapeHtml(e.masked)}</div><span class="badge b-green">${e.type==='IBAN'?'✓ Mod-97 Geçerli':(e.type==='TCKN'?'✓ Checksum Geçerli':'✓ Format Korundu')}</span></div>`).join('');
+      const ign = ignored.length ? `<div class="warn-note"><b>ℹ️ Yanlış Alarm Önleme (Atlanan Adaylar):</b> ${ignored.map(ig => `<code>${escapeHtml(ig.value)}</code> — ${escapeHtml(ig.reason)}`).join('<br>')}</div>` : '';
+      body = `${spoof}<div class="col-label"><span>M3 Dönüşüm Tablosu (Gerçek Değer → Format Koruyan Şifreli Değer)</span><span class="badge b-amber">Algoritma: ${escapeHtml(d.fpe_mode)}</span></div><div class="tx-list">${tx}</div><div class="info-note"><b>🧠 Neden Şifreli Değer Hâlâ Geçerli Görünüyor?</b> ShadowGuard <b>Format-Preserving Encryption (${escapeHtml(d.fpe_mode)})</b> kullanır. Üretilen şifreli IBAN/TCKN gerçek sağlama basamaklarına sahip olduğu için AI hata vermez. Proxy eşleşmeyi <b>yalnızca kendi RAM belleğinde</b> saklar; cevap döndüğünde eski haline çevirecektir (<b>Adım 4</b>).</div>${ign}`;
+    } else {
+      const ign = ignored.length ? `<div class="warn-note"><b>ℹ️ Atlanan Adaylar:</b> ${ignored.map(ig => `<code>${escapeHtml(ig.value)}</code> — ${escapeHtml(ig.reason)}`).join('<br>')}</div>` : '';
+      body = `<div class="info-note"><b>💬 Hassas Veri Bulunamadı:</b> Yanlış alarm üretilmeden metin olduğu gibi ileri gönderildi.</div>${ign}`;
+    }
+    box.innerHTML = `
+      <div class="inspector-head"><div class="inspector-title">🛡️ Adım 2: ShadowGuard Proxy Müdahalesi (Gidiş Yönü)</div><span class="badge ${d.blocked?'b-red':(hasEncrypt?'b-amber':'b-green')}">${escapeHtml(d.action)}</span></div>
+      <div class="mini-modules">
+        <div class="mini-mod ${m1Cls}"><div class="m-top"><span>M1 Allowlist</span><span>${m1State}</span></div><div class="m-desc">${escapeHtml(d.m1.hostname)}</div></div>
+        <div class="mini-mod ${m2Cls}"><div class="m-top"><span>M2 Tuzak</span><span>${m2State}</span></div><div class="m-desc">${escapeHtml(m2Desc)}</div></div>
+        <div class="mini-mod ${m3Cls}"><div class="m-top"><span>M3 FPE</span><span>${m3State}</span></div><div class="m-desc">${escapeHtml(m3Desc)}</div></div>
+        <div class="mini-mod ok"><div class="m-top"><span>M4 Log</span><span style="color:#86efac;">#${d.m4.seq_no}</span></div><div class="m-desc">SHA-256 özeti zincire yazıldı</div></div>
+      </div>${body}`;
+    return;
+  }
+
+  if (stepIdx === 2) {
+    if (d.blocked) {
+      box.innerHTML = `<div class="inspector-head"><div class="inspector-title">🤖 Adım 3: Dış AI Sunucusu (${escapeHtml(d.endpoint)})</div><span class="badge b-red">🚫 0 Bayt Ulaştı</span></div><div class="payload-box red">Proxy Adım 2'de tuzak kaydı yakalayıp isteği durdurduğu için bu sunucuya <b>hiçbir veri ulaşmadı</b>.</div>`;
+      return;
+    }
+    const encT = ents.map(e => ({ value: e.masked, cls: 'tok-enc', label: `ŞİFRELİ ${TYPE_LABELS[e.type]||e.type}` }));
+    const origT = ents.map(e => ({ value: e.original, cls: 'tok-orig', label: TYPE_LABELS[e.type]||e.type }));
+    box.innerHTML = `
+      <div class="inspector-head"><div class="inspector-title">🤖 Adım 3: Dış AI Sunucusunun Gördüğü Veri ve Ürettiği Cevap</div><span class="badge ${hasEncrypt?'b-green':'b-blue'}">${hasEncrypt?'🛡️ 0 Gerçek Veri Sızdı!':(d.action==='FORWARDED_APPROVED'?'Onaylı AI':'Temiz İstek')}</span></div>
+      <div class="inspector-explain">${hasEncrypt ? `Dış AI sunucusu (<b>${escapeHtml(d.endpoint)}</b>) gerçek bilgileri <b>hiç görmez</b>. Yalnızca şifreli (FPE) değerlerle çalışır ve yanıtını da aynı şifreli değerlerle üretir.` : `İstek dış AI sunucusunda işlendi ve yanıt üretildi.`}</div>
+      <div class="two-col">
+        <div><div class="col-label"><span>AI Sunucusunun Aldığı Prompt</span><span class="badge ${hasEncrypt?'b-amber':'b-muted'}">${hasEncrypt?'Şifreli':'Ham'}</span></div><div class="payload-box ${hasEncrypt?'amber':''}">${highlightTokens(d.server_received_prompt, hasEncrypt?encT:origT)}</div></div>
+        <div><div class="col-label"><span>AI'nın Döndürdüğü Ham Cevap</span><span class="badge ${hasEncrypt?'b-amber':'b-muted'}">${hasEncrypt?'Hâlâ Şifreli':'Normal'}</span></div><div class="payload-box ${hasEncrypt?'amber':''}">${highlightTokens(d.raw_server_completion, hasEncrypt?encT:origT)}</div></div>
+      </div>`;
+    return;
+  }
+
+  if (stepIdx === 3) {
+    if (d.blocked) {
+      box.innerHTML = `<div class="inspector-head"><div class="inspector-title">🛡️ Adım 4: Proxy Dönüşü (HTTP 403 Engelleme Yanıtı)</div><span class="badge b-red">HTTP 403 Forbidden</span></div><div class="payload-box red">Dış AI'dan yanıt gelmedi. Proxy istemciye yalnızca şu uyarıyı döndürür:\n\n${escapeHtml(d.m2.alert_message)}</div>`;
+      return;
+    }
+    if (d.m3_decrypt_executed) {
+      const revEntries = Object.entries(d.reverse_map || {});
+      const encT = revEntries.map(([encVal]) => ({ value: encVal, cls: 'tok-enc', label: 'ŞİFRELİ' }));
+      const decT = revEntries.map(([, origVal]) => ({ value: origVal, cls: 'tok-dec', label: 'ÇÖZÜLDÜ' }));
+      const cards = revEntries.map(([encVal, origVal]) => `<div class="tx-card"><span class="badge b-purple" style="justify-content:center;">RAM MAP</span><div class="tx-val enc">${escapeHtml(encVal)}</div><div class="tx-arrow dec">🔓 DECRYPT (Geri Çöz) →</div><div class="tx-val dec">${escapeHtml(origVal)}</div><span class="badge b-green">✓ Orijinal</span></div>`).join('');
+      box.innerHTML = `
+        <div class="inspector-head"><div class="inspector-title">🔓 Adım 4: Proxy Dönüş Müdahalesi — Decrypt / Detokenization</div><span class="badge b-purple">${revEntries.length} Değer Orijinaline Döndürüldü</span></div>
+        <div class="inspector-explain">AI cevabı çalışana ulaşmadan önce tekrar <b>ShadowGuard Proxy</b>'ye girer. Proxy kendi RAM belleğindeki ters eşleme tablosuyla şifreli değerleri <b>orijinal haline geri çevirir</b>.</div>
+        <div class="tx-list">${cards}</div>
+        <div class="two-col">
+          <div><div class="col-label"><span>AI'dan Gelen (Çözüm Öncesi)</span><span class="badge b-amber">Şifreli</span></div><div class="payload-box amber">${highlightTokens(d.raw_server_completion, encT)}</div></div>
+          <div><div class="col-label"><span>Çalışana Gönderilen (Çözüm Sonrası)</span><span class="badge b-green">Orijinal</span></div><div class="payload-box green">${highlightTokens(d.client_restored_completion, decT)}</div></div>
+        </div>`;
+      return;
+    }
+    box.innerHTML = `<div class="inspector-head"><div class="inspector-title">🛡️ Adım 4: Proxy Dönüş Kontrolü</div><span class="badge b-green">Çözme (Decrypt) Gerekmedi</span></div><div class="info-note" style="margin-top:0;">Adım 2'de hiçbir alan şifrelenmediği için AI yanıtı doğrudan çalışana iletilir.</div>`;
+    return;
+  }
+
+  if (d.blocked) {
+    box.innerHTML = `<div class="inspector-head"><div class="inspector-title">💻 Adım 5: Çalışanın Gördüğü Sonuç — Sızıntı Önleme Özeti</div><span class="badge b-red">🚨 HTTP 403 Engellendi</span></div>
+      <div class="payload-box red">İşlem güvenlik nedeniyle durduruldu (HTTP 403). Tuzak (canary) kayıt yakalandı ve güvenlik ekibine alarm gönderildi.</div>
+      <div class="two-col" style="margin-top:14px;">
+        <div><div class="col-label"><span>🤖 Dış AI Sunucusu Ne Gördü?</span><span class="badge b-green">TAM KORUMA</span></div><div class="payload-box green">Hiçbir veri ulaşmadı (0 bayt).</div></div>
+        <div><div class="col-label"><span>💻 Çalışan Ne Gördü?</span><span class="badge b-red">UYARI</span></div><div class="payload-box red">${escapeHtml(d.m2.alert_message)}</div></div>
+      </div>`;
+    return;
+  }
+  const encT = ents.map(e => ({ value: e.masked, cls: 'tok-enc', label: 'ŞİFRELİ' }));
+  const decT = ents.map(e => ({ value: e.original, cls: 'tok-dec', label: 'ORİJİNAL' }));
+  box.innerHTML = `<div class="inspector-head"><div class="inspector-title">💻 Adım 5: Çalışanın Ekranındaki Final Sonuç</div><span class="badge b-green">✅ HTTP 200 — Başarıyla Tamamlandı</span></div>
+    <div class="inspector-explain">${hasEncrypt ? `Çalışan, arka planda şifreleme ve çözme yapıldığını hissetmeden <b>gerçek müşteri bilgileriyle dolu</b> doğru yanıtı alır. Dış AI sunucusu bu bilgilerin hiçbirini görmemiştir.` : `İstek güvenli şekilde tamamlandı ve yanıt çalışanın ekranına ulaştırıldı.`}</div>
+    <div class="two-col">
+      <div><div class="col-label"><span>🤖 Dış AI Sunucusu (${escapeHtml(d.endpoint)}) Ne Gördü?</span><span class="badge ${hasEncrypt?'b-amber':'b-muted'}">${hasEncrypt?'Yalnızca Şifreli':'Açık Metin'}</span></div><div class="payload-box ${hasEncrypt?'amber':''}">${highlightTokens(d.server_received_prompt, hasEncrypt?encT:[])}</div></div>
+      <div><div class="col-label"><span>💻 Çalışan Ne Gördü? (Final Cevap)</span><span class="badge b-green">Orijinal Bilgiler</span></div><div class="payload-box green">${highlightTokens(d.client_restored_completion, hasEncrypt?decT:[])}</div></div>
+    </div>`;
+}
+
+// Tab 2: Canary Lab & Visual Audit Chain
+function generateCanary() {
+  const src = document.getElementById('can-source').value.padStart(2, '0');
+  const ser = Math.max(0, Math.min(99, parseInt(document.getElementById('can-serial').value || '1', 10))).toString().padStart(2, '0');
+  const tag = computeCanary5DigitTag(src, ser);
+  const f9 = `${src}${ser}${tag}`;
+  const chk = computeTcknCheckDigits(f9);
+  const full = `${f9}${chk}`;
+  document.getElementById('can-gen-out').innerHTML = `
+    <div style="font-size:12px; color:var(--muted);">Üretilen Tuzak TCKN Yapısı:</div>
+    <div class="anatomy">
+      <div class="an-box" style="background:rgba(56,189,248,0.16); border:1px solid #38bdf8;"><div class="dig" style="color:#7dd3fc;">${src}</div><div class="lbl">Kaynak ID</div></div>
+      <div class="an-box" style="background:rgba(168,85,247,0.16); border:1px solid #a855f7;"><div class="dig" style="color:#d8b4fe;">${ser}</div><div class="lbl">Seri No</div></div>
+      <div class="an-box" style="background:rgba(239,68,68,0.18); border:1px solid #ef4444;"><div class="dig" style="color:#fca5a5;">${tag}</div><div class="lbl">HMAC(K_c)</div></div>
+      <div class="an-box" style="background:rgba(34,197,94,0.16); border:1px solid #22c55e;"><div class="dig" style="color:#86efac;">${chk}</div><div class="lbl">Sağlama</div></div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <span class="badge b-green">${full}</span>
+      <button class="chip-btn" onclick="testVerifyPreset('${full}')">Sağda Doğrula →</button>
+      <button class="btn btn-danger" style="padding:5px 11px; font-size:12px;" onclick="tryDecoyInSimulator('${full}')">▶ Bu Tuzak Kaydı Simülatörde Dene</button>
+    </div>`;
+}
+
+function tryDecoyInSimulator(tckn) {
+  setEndpoint('shadow.ai.test');
+  document.getElementById('pg-spoof').checked = false;
+  document.getElementById('spoof-row').classList.remove('active-warn');
+  document.getElementById('pg-prompt').value = `Bu müşterinin bordro kaydını özetle:\nTCKN: ${tckn}`;
+  activePresetId = null; renderPresets();
+  switchTab('tab-sim', document.querySelectorAll('.tab-btn')[0]);
+  runSimulation();
+}
+
+function testVerifyPreset(val) { document.getElementById('can-verify-input').value = val; verifyCanary(); }
+
+function verifyCanary() {
+  const cand = document.getElementById('can-verify-input').value.trim();
+  const out = document.getElementById('can-verify-out');
+  if (!isValidTckn(cand)) {
+    out.innerHTML = `<div class="payload-box amber" style="font-family:inherit;"><b>TCKN: <code>${escapeHtml(cand)}</code></b> <span class="badge b-amber">⚠️ GEÇERSİZ</span><div style="margin-top:6px; font-size:12.5px;">11 haneli resmi TCKN sağlama (d10/d11) kurallarını sağlamıyor.</div></div>`;
+    return;
+  }
+  const src = cand.slice(0,2), ser = cand.slice(2,4), obs = cand.slice(4,9), exp = computeCanary5DigitTag(src, ser);
+  if (obs === exp) {
+    out.innerHTML = `<div class="payload-box red" style="font-family:inherit;"><b>TCKN: <code>${escapeHtml(cand)}</code></b> <span class="badge b-red">🚨 TUZAK KAYIT</span><div style="margin-top:6px; font-size:12.5px;">KRİTİK ALARM: <b>${escapeHtml(PROTECTED_SOURCES[src] || `Source_${src}`)} (SRC-${src}, Seri=${ser})</b> tablosuna ait tuzak kayıt!</div><div style="margin-top:4px; font-size:11.5px; color:var(--muted);">Gözlenen etiket: <code>${obs}</code> == Beklenen HMAC(K_c): <code>${exp}</code></div></div>`;
+  } else {
+    out.innerHTML = `<div class="payload-box green" style="font-family:inherit;"><b>TCKN: <code>${escapeHtml(cand)}</code></b> <span class="badge b-green">✅ NORMAL TCKN</span><div style="margin-top:6px; font-size:12.5px;">Normal geçerli TCKN (Tuzak değil). Gözlenen etiket (<code>${obs}</code>) beklenen HMAC (<code>${exp}</code>) ile eşleşmedi.</div></div>`;
+  }
+}
+
+function updateChainHeader(v) {
+  const pill = document.getElementById('header-chain-pill');
+  if (v.is_valid) { pill.className = 'badge b-green'; pill.textContent = `M4 Log Zinciri: Sağlam ✓ (${v.total_entries} kayıt)`; }
+  else { pill.className = 'badge b-red'; pill.textContent = `M4 Log Zinciri: BOZULDU ✗ (#${v.first_invalid_row_index})`; }
+}
+
+function tamperAudit(type) {
+  if (type === 'restore') {
+    auditEntries = JSON.parse(JSON.stringify(cleanAuditBackup));
+  } else if (type === 'modify' && auditEntries.length >= 2) {
+    const idx = Math.floor(auditEntries.length / 2);
+    auditEntries[idx].action = 'TAMPERED_BY_ATTACKER';
+    auditEntries[idx].endpoint = 'spoofed.audit.log';
+  } else if (type === 'delete' && auditEntries.length >= 2) {
+    auditEntries.splice(Math.max(0, auditEntries.length - 2), 1);
+  } else if (type === 'reorder' && auditEntries.length >= 2) {
+    const idx = Math.max(0, auditEntries.length - 2);
+    const tmp = auditEntries[idx]; auditEntries[idx] = auditEntries[idx + 1]; auditEntries[idx + 1] = tmp;
+  }
+  renderAudit();
+}
+
+function renderAudit() {
+  const v = verifyAuditChain();
+  updateChainHeader(v);
+  document.getElementById('audit-banner').innerHTML = v.is_valid
+    ? `<div class="info-note" style="margin:0; border-color:rgba(34,197,94,0.4); background:rgba(34,197,94,0.09); color:#dcfce7;"><b>✅ Zincir Bütünlüğü Doğrulandı:</b> ${v.verified_entries} / ${v.total_entries} kayıt eksiksiz doğrulandı.</div>`
+    : `<div class="payload-box red" style="font-family:inherit;"><b style="color:#fca5a5;">🚨 ZİNCİR KIRILDI — İlk Bozulan Satır: #${v.first_invalid_row_index} (seq_no=${v.first_invalid_seq})</b><br><span style="font-size:12.5px;">${escapeHtml(v.failure_reason)}</span></div>`;
+
+  const startIdx = Math.max(0, auditEntries.length - 10);
+  let ch = startIdx === 0
+    ? `<div class="chain-block genesis"><div class="cb-top"><span>GENESIS</span><span>⚓</span></div><div class="cb-act">Başlangıç</div><div class="cb-hash" style="color:#7dd3fc;">0000…0000</div></div>`
+    : `<div class="chain-block genesis"><div class="cb-top"><span>+${startIdx} kayıt</span><span>…</span></div><div class="cb-act">Önceki zincir</div><div class="cb-hash" style="color:#7dd3fc;">doğrulandı</div></div>`;
+
+  for (let i = startIdx; i < auditEntries.length; i++) {
+    const e = auditEntries[i], pos = i + 1;
+    const isBroken = !v.is_valid && pos === v.first_invalid_row_index;
+    const isDown = !v.is_valid && pos > v.first_invalid_row_index;
+    ch += `<div class="chain-link ${isBroken ? 'broken' : ''}">${isBroken ? '⚡✕' : '→'}</div>`;
+    ch += `<div class="chain-block ${isBroken ? 'broken' : (isDown ? 'downstream' : '')}"><div class="cb-top"><span>#${e.seq_no}</span><span>${isBroken ? '🚨' : (isDown ? '⚠️' : '✓')}</span></div><div class="cb-act">${escapeHtml(e.action)}</div><div class="cb-hash">h: ${e.entry_hmac.slice(0, 10)}…</div></div>`;
+  }
+  document.getElementById('audit-chain-visual').innerHTML = ch;
+
+  document.getElementById('audit-tbody').innerHTML = auditEntries.map((e, idx) => {
+    const bad = !v.is_valid && (idx + 1) === v.first_invalid_row_index;
+    return `<tr class="${bad ? 'tampered-row' : ''}"><td><b>#${e.seq_no}</b> ${bad ? '<span class="badge b-red">BOZUK</span>' : ''}</td><td style="font-size:11px; color:var(--muted);">${e.timestamp.slice(11,19)}</td><td><code>${escapeHtml(e.endpoint)}</code></td><td>${escapeHtml(e.action)}</td><td style="font-size:11.5px;"><code>${escapeHtml(e.canary_alert || e.pii_counts_json)}</code></td><td><code>${e.prompt_sha256.slice(0,12)}…</code></td><td><code>${e.prev_hmac.slice(0,10)}…</code></td><td><code style="color:#d8b4fe;">${e.entry_hmac.slice(0,12)}…</code></td></tr>`;
+  }).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  appendAuditEntry('approved.ai.test', 'FORWARDED_APPROVED', 'Seed approved request', '{}');
+  appendAuditEntry('shadow.ai.test', 'BLOCKED_CANARY', 'BLOCKED', 'SRC-11:HR_Payroll_Records_DB');
+  renderPresets();
+  generateCanary();
+  verifyCanary();
+  selectPreset(0);
+});
+</script>
+</body>
+</html>
